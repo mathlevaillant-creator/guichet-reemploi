@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Modération des annonces</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#dff1f7,#06222e);--ink:light-dark(#06222e,#e3f2f7);--mute:light-dark(#3d5a66,#9fbfcb);--panel:light-dark(#fff,#0c3242);--line:light-dark(#b9dbe6,#1d4a5c);--pink:#ff2e7e}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif}
+main{max-width:980px;margin:auto;padding:28px max(4vw,16px)}
+h1{font:700 clamp(28px,4vw,40px)/1.05 "Space Grotesk",sans-serif;margin:0 0 6px}
+p.sub{color:var(--mute);margin:0 0 18px}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+button{font:inherit;cursor:pointer;min-height:44px;border-radius:10px;padding:0 14px;border:2px solid var(--ink);background:transparent;color:var(--ink);font-weight:600}
+button.pri{background:var(--pink);border-color:var(--pink);color:#fff}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+input{font:inherit;font-size:16px;border:1.5px solid var(--line);border-radius:8px;padding:10px 12px;background:var(--bg);color:var(--ink)}
+ul{list-style:none;margin:0;padding:0}
+li.c{background:var(--panel);border-radius:12px;padding:16px 18px;margin-bottom:12px}
+li.c h2{font:700 20px/1.2 "Space Grotesk",sans-serif;margin:4px 0}
+.m{color:var(--mute);font-size:14px}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;align-items:center}
+.tag{font-size:13px;border-radius:6px;padding:1px 8px;background:var(--ink);color:var(--bg)}
+.err{color:#c0123f;font-weight:600}
+</style>
+</head>
+<body>
+<main>
+  <h1>Modération des annonces</h1>
+  <p class="sub" id="who">Chargement…</p>
+  <div class="tabs" id="tabs" hidden>
+    <button type="button" data-s="en_attente" aria-pressed="true">À valider</button>
+    <button type="button" data-s="valide" aria-pressed="false">En ligne</button>
+    <button type="button" data-s="refuse" aria-pressed="false">Refusées</button>
+  </div>
+  <form id="login" hidden><p>Connectez-vous avec l'adresse e-mail déclarée comme modérateur.</p>
+    <input id="mail" type="email" required placeholder="votre@adresse.fr" aria-label="E-mail"> <button class="pri" type="submit">Recevoir le lien</button><p id="lmsg"></p></form>
+  <ul id="list"></ul>
+</main>
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fd=s=>s?new Date(String(s).length===10?s+"T12:00:00":s).toLocaleDateString("fr-FR"):"";
+const C=window.GUICHET||{};
+const sb=C.supabaseUrl&&window.supabase?window.supabase.createClient(C.supabaseUrl,C.supabaseKey):null;
+let cur="en_attente";
+async function load(){
+  const {data,error}=await sb.from("annonces").select("*, contacts(nom,structure,email,telephone)").eq("statut",cur).order("created_at",{ascending:true});
+  if(error){$("list").innerHTML=`<li class="err">${esc(error.message)}</li>`;return}
+  $("list").innerHTML=data.length?data.map(a=>{const c=a.contacts||{};return `<li class="c"><span class="tag">${a.type==="offre"?"Propose":"Cherche"}</span>
+    <h2>${esc(a.titre)}</h2><div class="m">${esc(a.famille)} · ${esc(a.commune)} ${a.code_postal?"("+esc(a.code_postal)+")":""} · ${esc(a.quantite||"quantité non précisée")}${a.etat?" · "+esc(a.etat):""}${a.prix!=null?" · "+esc(a.prix)+" €":""}${a.date_cle?" · "+esc(fd(a.date_cle)):""}</div>
+    ${a.description?`<p style="white-space:pre-line;margin:8px 0">${esc(a.description)}</p>`:""}
+    <div class="m">Contact : ${esc(c.nom)}${c.structure?" · "+esc(c.structure):""} · ${esc(c.email)}${c.telephone?" · "+esc(c.telephone):""} · déposée le ${esc(fd(a.created_at))} · expire le ${esc(fd(a.expires_at))}</div>
+    ${a.motif_refus?`<div class="m">Motif : ${esc(a.motif_refus)}</div>`:""}
+    <div class="row">${cur!=="valide"?`<button class="pri" data-v="${esc(a.id)}">Valider</button>`:""}${cur!=="refuse"?`<input id="m-${esc(a.id)}" placeholder="Motif du refus (visible par l'auteur)"><button data-r="${esc(a.id)}">Refuser</button>`:""}</div></li>`}).join(""):`<li class="m">Rien ici.</li>`;
+}
+document.addEventListener("click",async e=>{
+  const t=e.target.closest("[data-s]");if(t){cur=t.dataset.s;for(const b of document.querySelectorAll("[data-s]"))b.setAttribute("aria-pressed",String(b===t));load();return}
+  const v=e.target.closest("[data-v]"),r=e.target.closest("[data-r]");
+  if(v){const {error}=await sb.from("annonces").update({statut:"valide",motif_refus:null}).eq("id",v.dataset.v);if(error)alertErr(v,error);else load()}
+  if(r){const {error}=await sb.from("annonces").update({statut:"refuse",motif_refus:$("m-"+r.dataset.r).value.trim()||null}).eq("id",r.dataset.r);if(error)alertErr(r,error);else load()}
+});
+function alertErr(b,e){b.insertAdjacentHTML("afterend",`<span class="err">${esc(e.message)}</span>`)}
+async function start(session){
+  if(!session){$("who").textContent="Réservé au modérateur.";$("login").hidden=false;$("tabs").hidden=true;$("list").innerHTML="";return}
+  $("login").hidden=true;
+  const {data}=await sb.rpc("is_admin");
+  if(!data){$("who").textContent=`Connecté en tant que ${session.user.email}, qui n'est pas modérateur.`;return}
+  $("who").textContent=`Connecté en tant que ${session.user.email}.`;$("tabs").hidden=false;load();
+}
+if(!sb){$("who").textContent="La base d'annonces n'est pas encore configurée (config.js)."}
+else{
+  $("login").addEventListener("submit",async e=>{e.preventDefault();const {error}=await sb.auth.signInWithOtp({email:$("mail").value.trim(),options:{emailRedirectTo:location.origin+location.pathname}});$("lmsg").textContent=error?error.message:"Lien envoyé, ouvrez-le sur cet appareil."});
+  sb.auth.onAuthStateChange((_e,s)=>start(s));
+}
+}
+</script>
+</body>
+</html>

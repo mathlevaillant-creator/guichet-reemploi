@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Guichet unique réemploi</title>
-<meta name="claude:search" content="Moteur de recherche qui rassemble les stocks en ligne de plusieurs plateformes françaises de matériaux de réemploi du bâtiment. On tape un élément (faux plafond, WC, porte…), on filtre par famille, plateforme ou chantier, et on voit sur une carte de France où il est disponible, avec prix et lien vers l'annonce. Comparateur façon Kayak ou Booking, appliqué au réemploi.">
+<meta name="claude:search" content="Moteur de recherche et petites annonces de matériaux de réemploi du bâtiment en France. On tape un élément (faux plafond, WC, porte…), on filtre par famille, plateforme ou chantier, et on voit sur une carte de France où il est disponible, avec prix et lien vers l'annonce. Comparateur façon Kayak ou Booking, appliqué au réemploi.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
 <style>
@@ -48,6 +48,7 @@ button,select,input{font:inherit;font-size:16px;color:var(--ink)}
     <select id="near" aria-label="Chantier près de"></select>
   </form>
   <div id="chips"><span>Gisements faciles&nbsp;:</span></div>
+  <div id="act" hidden><button class="btn pri" id="bcherche" type="button">Je cherche un matériau</button><button class="btn pri" id="bpropose" type="button">Je propose un matériau</button><button class="btn" id="acct" type="button">Se connecter</button></div>
 </div></header>
 
 <style>
@@ -91,11 +92,71 @@ button,select,input{font:inherit;font-size:16px;color:var(--ink)}
     <p id="count" aria-live="polite"></p>
     <p id="also"></p>
     <ul id="list"></ul>
-    <p id="empty" hidden>Aucun article en stock ne correspond. Essayez un mot plus court ou une autre famille, ou cherchez sur les plateformes sans flux ci-dessous.</p>
+    <p id="empty" hidden>Aucun article en stock ne correspond. Essayez un mot plus court ou une autre famille, ou publiez une demande : « Je cherche un matériau ».</p>
     <button id="more" type="button" hidden>Afficher plus</button>
   </section>
 </div></main>
 
+<style>
+#act{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
+#act[hidden]{display:none}
+.btn{min-height:48px;padding:0 18px;border-radius:10px;border:2px solid var(--ink);background:transparent;color:var(--ink);font-weight:600;cursor:pointer}
+.btn.pri{background:var(--pink);border-color:var(--pink);color:#fff}
+.btn.sm{min-height:40px;padding:0 12px;font-size:15px}
+#acct{margin-left:auto}
+.tag.a{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.lk{background:none;border:0;padding:0;font:inherit;font-weight:600;color:inherit;text-align:left;cursor:pointer}
+.lk:hover{text-decoration:underline}
+#dem[hidden]{display:none}
+#dem h2{font-size:clamp(24px,3vw,32px)}
+#dem .sub{color:var(--mute);margin:6px 0 14px;max-width:70ch}
+#demlist{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
+#demlist li{background:var(--panel);border-radius:12px;padding:14px 16px;border-left:6px solid var(--pink)}
+#demlist .m{font-size:14px;color:var(--mute);margin-top:4px}
+#demempty{color:var(--mute)}
+dialog{border:0;border-radius:16px;padding:0;width:min(640px,calc(100vw - 24px));max-height:calc(100vh - 24px);background:var(--panel);color:var(--ink)}
+dialog::backdrop{background:rgba(6,34,46,.55)}
+#dlgbody{padding:22px clamp(16px,4vw,28px) 26px}
+#dlgbody h2{font-size:26px;margin-bottom:6px}
+#dlgbody .sub{color:var(--mute);margin:0 0 16px}
+#dlgclose{position:sticky;top:0;float:right;margin:10px 10px 0 0;width:44px;height:44px;border-radius:50%;border:0;background:var(--bg);color:var(--ink);font-size:22px;cursor:pointer}
+.f{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.f label{display:flex;flex-direction:column;gap:4px;font-size:14px;font-weight:600}
+.f .w{grid-column:1/-1}
+.f input,.f select,.f textarea{font:inherit;font-size:16px;font-weight:400;border:1.5px solid var(--line);border-radius:8px;padding:10px 12px;background:var(--bg);color:var(--ink);width:100%}
+.f textarea{min-height:90px;resize:vertical}
+.f .ck{flex-direction:row;align-items:flex-start;gap:10px;font-weight:400}
+.f .ck input{width:22px;height:22px;flex:none;margin-top:2px}
+@media(max-width:560px){.f{grid-template-columns:minmax(0,1fr)}}
+.hint{font-weight:400;color:var(--mute);font-size:13px}
+.err{color:#c0123f;font-weight:600}
+.ok{background:var(--bg);border-radius:10px;padding:12px 14px}
+#sug{list-style:none;margin:2px 0 0;padding:0;border:1px solid var(--line);border-radius:8px;background:var(--panel)}
+#sug:empty{display:none}
+#sug li{padding:10px 12px;cursor:pointer;font-weight:400}
+#sug li:hover,#sug li:focus{background:var(--bg)}
+.mine{list-style:none;margin:0;padding:0}
+.mine li{border-bottom:1px solid var(--line);padding:12px 0;display:grid;gap:6px}
+.mine .row{display:flex;flex-wrap:wrap;gap:8px}
+.st{font-size:13px;border-radius:6px;padding:1px 8px;background:var(--bg)}
+.matches{list-style:none;margin:8px 0 0;padding:0}
+.matches li{padding:8px 0;border-bottom:1px solid var(--line);font-size:15px}
+.dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:4px 14px;margin:12px 0}
+.dl dt{color:var(--mute)}
+.dl dd{margin:0}
+#foot{padding-block:18px 28px;font-size:14px;color:var(--mute)}
+</style>
+<section class="band" id="dem" hidden aria-label="Demandes en cours"><div class="wrap">
+  <h2>Ils cherchent ce matériau</h2>
+  <p class="sub">Demandes publiées par des entreprises, maîtres d'ouvrage et particuliers. Vous avez ce qu'il faut&nbsp;? Ouvrez la demande pour les contacter.</p>
+  <ul id="demlist"></ul>
+  <p id="demempty" hidden>Aucune demande en cours pour cette recherche.</p>
+</div></section>
+<footer class="band" id="foot"><div class="wrap"><a href="mentions.html">Mentions légales et confidentialité</a></div></footer>
+<dialog id="dlg" aria-labelledby="dlgtitle"><button id="dlgclose" type="button" aria-label="Fermer">×</button><div id="dlgbody"></div></dialog>
+
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script>
 {
 const FAM=[["Faux plafonds",1],["Faux planchers",1],["Cloisons",1],["Moquette",1],["Parquet",1],["Chemins de câbles",1],["Luminaires et BAES",1],["Sanitaires",1],["Sols et carrelage",0],["Menuiseries",0],["Plâtrerie",0],["Isolation",0],["Bois et panneaux",0],["Quincaillerie",0],["CVC et plomberie",0],["Électricité",0],["Gros œuvre et couverture",0],["Mobilier",0],["Autres",0]];
@@ -155,12 +216,13 @@ function render(){
   $("list").innerHTML=r.slice(0,shown).map(it=>{const ws=it.w.map(w=>S[w]);
     const lieu=ws.length>3?ws.slice(0,3).map(z=>z.n.replace(/^Articonnex /,"")).join(", ")+` +${ws.length-3}`:ws.map(z=>z.n.replace(/^Articonnex /,"")).join(", ");
     const ap=ws.some(z=>z.a)?" (lieu approximatif)":"";
-    return `<li><div class="t"><a href="${esc(it.u)}" target="_blank" rel="noopener">${esc(it.t)}</a></div>
-    <div class="m"><span class="tag${GOOD.has(it.f)?" g":""}">${esc(it.f)}</span>${esc(it.s==="articonnex"?"Articonnex "+lieu:lieu)}${ap}${it.e?" · "+esc(it.e):""}${it._d!=null&&c&&isFinite(it._d)?" · "+Math.round(it._d)+" km":""}</div>
+    return `<li><div class="t">${it.s==="annonce"?`<button type="button" class="lk" data-a="${esc(it.id)}">${esc(it.t)}</button>`:`<a href="${esc(it.u)}" target="_blank" rel="noopener">${esc(it.t)}</a>`}</div>
+    <div class="m">${it.s==="annonce"?'<span class="tag a">Annonce</span>':""}<span class="tag${GOOD.has(it.f)?" g":""}">${esc(it.f)}</span>${esc(it.s==="articonnex"?"Articonnex "+lieu:lieu)}${ap}${it.e?" · "+esc(it.e):""}${it._d!=null&&c&&isFinite(it._d)?" · "+Math.round(it._d)+" km":""}</div>
     <div class="p">${it.p?eur(it.p):"—"}<small>${it.q!=null?"stock "+it.q:(it.p?"":"prix sur demande")}</small></div></li>`}).join("");
   if(!c)for(const it of r)delete it._d;
   $("empty").hidden=r.length>0;
   $("more").hidden=r.length<=shown; $("more").textContent=`Afficher plus (${(r.length-shown).toLocaleString("fr-FR")} restants)`;
+  renderDemandes();
   for(const b of document.querySelectorAll(".chip"))b.setAttribute("aria-pressed",String(b.dataset.f===$("fam").value));
 }
 function filteredNoSite(){const k=site;site=null;const r=filtered();site=k;return r}
@@ -168,6 +230,191 @@ function sources(){
   const d=new Date(D.date+"T12:00:00");
   $("dek").textContent=`${D.items.length.toLocaleString("fr-FR")} articles de réemploi disponibles au ${d.toLocaleDateString("fr-FR")}, sur ${Object.keys(SRC).length} plateformes. Tapez un élément, choisissez une famille ou un chantier, et voyez où le trouver.`;
 }
+// ================= Annonces « Je cherche » / « Je propose » =================
+const CFG=window.GUICHET||{};
+const sb=(CFG.supabaseUrl&&CFG.supabaseKey&&window.supabase)?window.supabase.createClient(CFG.supabaseUrl,CFG.supabaseKey):null;
+let USER=null,DEMANDES=[],OFFRES=[];
+const dlg=$("dlg"),body=$("dlgbody");
+const fdate=s=>s?new Date(String(s).length===10?s+"T12:00:00":s).toLocaleDateString("fr-FR"):"";
+const STOP=new Set(["les","des","une","pour","avec","sans","dans","sur","par","lot","de","du","la","le","et","en","a","au","aux"]);
+const words=s=>norm(s).split(/[^a-z0-9]+/).filter(w=>w.length>=3&&!STOP.has(w));
+function openDlg(html){body.innerHTML=html;if(!dlg.open)dlg.showModal();body.querySelector("input,select,textarea,button")?.focus()}
+$("dlgclose").addEventListener("click",()=>dlg.close());
+dlg.addEventListener("click",e=>{if(e.target===dlg)dlg.close()});
+
+function siteFor(a){
+  if(a.lat==null)return null;
+  const n="Annonce · "+a.commune;
+  let i=S.findIndex(z=>z.n===n);
+  if(i<0){S.push({n,y:a.lat,x:a.lng,a:0});i=S.length-1}
+  return i;
+}
+function toItem(a){
+  const w=siteFor(a);
+  return {s:"annonce",t:a.titre,f:a.famille||"Autres",u:"#annonce",id:a.id,w:w==null?[]:[w],p:a.prix!=null?+a.prix:undefined,
+    e:[a.quantite,a.etat,a.date_cle?"dispo le "+fdate(a.date_cle):""].filter(Boolean).join(" · "),_a:a,
+    _n:norm(a.titre+" "+(a.famille||"")+" "+(a.description||"")+" "+(a.quantite||""))};
+}
+async function loadAnnonces(){
+  if(!sb)return;
+  const {data,error}=await sb.from("annonces").select("id,type,titre,famille,description,quantite,etat,prix,commune,code_postal,lat,lng,date_cle,created_at,expires_at")
+    .eq("statut","valide").gt("expires_at",new Date().toISOString()).order("created_at",{ascending:false}).limit(1000);
+  if(error){console.warn(error);return}
+  D.items=D.items.filter(it=>it.s!=="annonce");
+  OFFRES=data.filter(a=>a.type==="offre");DEMANDES=data.filter(a=>a.type==="demande");
+  for(const a of OFFRES)D.items.push(toItem(a));
+  render();
+}
+function renderDemandes(){
+  if(!sb){$("dem").hidden=true;return}
+  $("dem").hidden=false;
+  const ws=norm($("q").value).split(/\s+/).filter(Boolean),f=$("fam").value;
+  const r=DEMANDES.filter(a=>{const n=norm(a.titre+" "+a.famille+" "+(a.description||""));return(!f||a.famille===f)&&ws.every(w=>n.includes(w))});
+  $("demlist").innerHTML=r.slice(0,24).map(a=>`<li><button type="button" class="lk" data-a="${esc(a.id)}">${esc(a.titre)}</button>
+    <div class="m">${esc(a.famille)} · ${esc(a.commune)}${a.quantite?" · "+esc(a.quantite):""}${a.date_cle?" · pour le "+esc(fdate(a.date_cle)):""}</div></li>`).join("");
+  $("demempty").hidden=r.length>0;
+}
+async function showAnnonce(id){
+  const a=[...OFFRES,...DEMANDES].find(x=>x.id===id);if(!a)return;
+  let contact=`<p><button class="btn pri" type="button" data-go="login">Se connecter pour voir les coordonnées</button></p><p class="hint">Connexion gratuite par lien envoyé par e-mail, sans mot de passe.</p>`;
+  if(USER){
+    const {data}=await sb.from("contacts").select("nom,structure,email,telephone").eq("annonce_id",id).maybeSingle();
+    contact=data?`<dl class="dl"><dt>Contact</dt><dd>${esc(data.nom)}${data.structure?" · "+esc(data.structure):""}</dd><dt>E-mail</dt><dd><a href="mailto:${esc(data.email)}">${esc(data.email)}</a></dd>${data.telephone?`<dt>Téléphone</dt><dd>${esc(data.telephone)}</dd>`:""}</dl>`:`<p class="hint">Coordonnées indisponibles.</p>`;
+  }
+  openDlg(`<span class="tag a">${a.type==="offre"?"Propose":"Cherche"}</span><h2 id="dlgtitle">${esc(a.titre)}</h2>
+    <dl class="dl"><dt>Famille</dt><dd>${esc(a.famille)}</dd><dt>Lieu</dt><dd>${esc(a.commune)}${a.code_postal?" ("+esc(a.code_postal)+")":""}</dd>
+    ${a.quantite?`<dt>Quantité</dt><dd>${esc(a.quantite)}</dd>`:""}${a.etat?`<dt>État</dt><dd>${esc(a.etat)}</dd>`:""}
+    ${a.prix!=null?`<dt>Prix</dt><dd>${esc(eur(+a.prix))}</dd>`:""}${a.date_cle?`<dt>${a.type==="offre"?"Disponible le":"Besoin pour le"}</dt><dd>${esc(fdate(a.date_cle))}</dd>`:""}
+    <dt>Publiée le</dt><dd>${esc(fdate(a.created_at))}</dd></dl>
+    ${a.description?`<p style="white-space:pre-line">${esc(a.description)}</p>`:""}${contact}`);
+}
+
+// ---------- Connexion ----------
+function loginDlg(next){
+  openDlg(`<h2 id="dlgtitle">Se connecter</h2><p class="sub">Indiquez votre e-mail : vous recevrez un lien de connexion. Pas de mot de passe.</p>
+  <form id="lf" class="f"><label class="w">E-mail<input id="lmail" type="email" required autocomplete="email"></label>
+  <div class="w"><button class="btn pri" type="submit">Recevoir le lien</button></div><p id="lmsg" class="w"></p></form>`);
+  try{sessionStorage.setItem("guichet-next",next||"")}catch(e){}
+  $("lf").addEventListener("submit",async e=>{e.preventDefault();const m=$("lmsg");m.className="w";m.textContent="Envoi…";
+    const {error}=await sb.auth.signInWithOtp({email:$("lmail").value.trim(),options:{emailRedirectTo:location.origin+location.pathname}});
+    if(error){m.className="w err";m.textContent="Envoi impossible : "+error.message}else{m.className="w ok";m.textContent="C'est envoyé. Ouvrez le lien reçu par e-mail sur cet appareil (pensez aux indésirables)."}});
+}
+function setUser(u){
+  USER=u;$("acct").textContent=u?"Mes annonces":"Se connecter";
+}
+
+// ---------- Commune (API Adresse de l'État) ----------
+function communeField(){
+  const inp=$("acom"),sug=$("sug");let t;
+  inp.addEventListener("input",()=>{inp.dataset.lat="";clearTimeout(t);const q=inp.value.trim();if(q.length<2){sug.innerHTML="";return}
+    t=setTimeout(async()=>{try{const r=await fetch("https://api-adresse.data.gouv.fr/search/?type=municipality&limit=6&q="+encodeURIComponent(q));const j=await r.json();
+      sug.innerHTML=j.features.map((f,i)=>`<li tabindex="0" data-i="${i}">${esc(f.properties.city)} (${esc(f.properties.postcode)})</li>`).join("");
+      sug.onclick=sug.onkeydown=ev=>{if(ev.type==="keydown"&&ev.key!=="Enter")return;const li=ev.target.closest("li");if(!li)return;ev.preventDefault();const f=j.features[+li.dataset.i];
+        inp.value=f.properties.city;inp.dataset.lat=f.geometry.coordinates[1];inp.dataset.lng=f.geometry.coordinates[0];inp.dataset.cp=f.properties.postcode;sug.innerHTML=""};
+    }catch(e){sug.innerHTML=""}},250)});
+}
+
+// ---------- Déposer une annonce ----------
+function formDlg(type){
+  if(!USER){loginDlg(type);return}
+  const off=type==="offre";
+  const fams=FAM.map(f=>`<option>${f[0]}</option>`).join("");
+  openDlg(`<h2 id="dlgtitle">${off?"Je propose un matériau":"Je cherche un matériau"}</h2>
+  <p class="sub">${off?"Un lot sur un chantier, des surplus, une dépose à venir : décrivez-le, il apparaîtra dans la recherche et sur la carte.":"Décrivez votre besoin : il sera visible des plateformes et des entreprises qui ont du stock, et on vous montre tout de suite ce qui existe déjà."} Chaque annonce est relue avant publication et reste en ligne 90 jours.</p>
+  <form id="af" class="f">
+    <label class="w">Matériau *<input id="atit" required maxlength="120" placeholder="${off?"Ex. 300 dalles de faux plafond 60×60 Armstrong":"Ex. dalles de faux plancher 60×60"}"></label>
+    <label>Famille<select id="afam">${fams}</select></label>
+    <label>Quantité<input id="aqte" maxlength="80" placeholder="Ex. 250 m², 40 unités"></label>
+    ${off?`<label>État<input id="aeta" maxlength="80" placeholder="Ex. déposé, bon état, à nettoyer"></label><label>Prix (€, facultatif)<input id="aprix" type="number" min="0" step="0.01" inputmode="decimal"></label>`:""}
+    <label>Commune *<input id="acom" required autocomplete="off" placeholder="Tapez puis choisissez"><ul id="sug" role="listbox"></ul></label>
+    <label>${off?"Disponible à partir du":"Besoin pour le"}<input id="adate" type="date"></label>
+    <label class="w">Description<textarea id="adesc" maxlength="2000" placeholder="Dimensions, marque, conditions d'enlèvement…"></textarea></label>
+    <label>Votre nom *<input id="cnom" required maxlength="120" autocomplete="name"></label>
+    <label>Entreprise / structure<input id="cstr" maxlength="120" autocomplete="organization"></label>
+    <label>E-mail de contact *<input id="cmail" type="email" required maxlength="200" value="${esc(USER.email||"")}"></label>
+    <label>Téléphone<input id="ctel" type="tel" maxlength="30" autocomplete="tel"></label>
+    <label class="w ck"><input id="cok" type="checkbox" required><span>J'accepte que ces coordonnées soient visibles par les utilisateurs connectés du site, le temps de l'annonce. <a href="mentions.html" target="_blank">Confidentialité</a></span></label>
+    <div class="w"><button class="btn pri" type="submit">Envoyer pour validation</button></div><p id="amsg" class="w"></p>
+  </form>`);
+  if($("fam").value)$("afam").value=$("fam").value;
+  communeField();
+  $("af").addEventListener("submit",async e=>{
+    e.preventDefault();const m=$("amsg"),c=$("acom");
+    if(!c.dataset.lat){m.className="w err";m.textContent="Choisissez la commune dans la liste proposée.";c.focus();return}
+    m.className="w";m.textContent="Envoi…";
+    const row={type,titre:$("atit").value.trim(),famille:$("afam").value,quantite:$("aqte").value.trim()||null,commune:c.value,code_postal:c.dataset.cp||null,
+      lat:+c.dataset.lat,lng:+c.dataset.lng,date_cle:$("adate").value||null,description:$("adesc").value.trim()||null};
+    if(off){row.etat=$("aeta").value.trim()||null;row.prix=$("aprix").value===""?null:+$("aprix").value}
+    const {data,error}=await sb.from("annonces").insert(row).select("id").single();
+    if(error){m.className="w err";m.textContent="Envoi impossible : "+error.message;return}
+    const r2=await sb.from("contacts").insert({annonce_id:data.id,nom:$("cnom").value.trim(),structure:$("cstr").value.trim()||null,email:$("cmail").value.trim(),telephone:$("ctel").value.trim()||null});
+    if(r2.error){m.className="w err";m.textContent="Annonce reçue, mais les coordonnées n'ont pas été enregistrées : "+r2.error.message;return}
+    afterSubmit(row);
+  });
+}
+function matchesFor(row){
+  const ws=words(row.titre+" "+(row.description||""));
+  const pool=row.type==="demande"?D.items:DEMANDES.map(a=>({t:a.titre,f:a.famille,_n:norm(a.titre+" "+a.famille+" "+(a.description||"")),id:a.id,_lat:a.lat,_lng:a.lng,commune:a.commune}));
+  const sc=[];
+  for(const it of pool){const tn=norm(it.t),hit=ws.filter(w=>tn.includes(w)).length;if(!hit)continue;
+    let d=Infinity;if(it._lat!=null)d=km(row.lat,row.lng,it._lat,it._lng);else for(const w of it.w||[]){const z=S[w];if(z&&z.y!=null)d=Math.min(d,km(row.lat,row.lng,z.y,z.x))}
+    // pertinence : mots du titre en commun, famille (+2 identique, −1 différente), puis proximité (−1 point par 300 km)
+    sc.push({it,s:hit+(it.f===row.famille?2:(it.f!=="Autres"&&row.famille!=="Autres"?-1:0))-Math.min(isFinite(d)?d:1500,1500)/300,d})}
+  sc.sort((a,b)=>b.s-a.s);
+  return sc.slice(0,8);
+}
+function afterSubmit(row){
+  const ms=matchesFor(row),dem=row.type==="demande";
+  const li=ms.map(({it,d})=>dem
+    ?`<li>${it.s==="annonce"?esc(it.t):`<a href="${esc(it.u)}" target="_blank" rel="noopener">${esc(it.t)}</a>`} · ${esc((S[it.w[0]]||{}).n||"")}${isFinite(d)?" · "+Math.round(d)+" km":""}${it.p?" · "+esc(eur(it.p)):""}</li>`
+    :`<li>${esc(it.t)} · ${esc(it.commune)}${isFinite(d)?" · "+Math.round(d)+" km":""}</li>`).join("");
+  openDlg(`<h2 id="dlgtitle">Annonce envoyée</h2><p class="ok">Elle sera publiée après relecture, en général sous 48 h. Vous la retrouvez dans « Mes annonces ».</p>
+  <h3 style="margin-top:18px">${dem?"Déjà disponible et proche de votre besoin":"Demandes qui pourraient correspondre"}</h3>
+  ${ms.length?`<ul class="matches">${li}</ul>`:`<p class="hint">Rien de proche pour l'instant.</p>`}
+  <p style="margin-top:16px"><button class="btn" type="button" data-go="mine">Mes annonces</button></p>`);
+}
+
+// ---------- Mes annonces ----------
+const STAT={en_attente:"En attente de validation",valide:"En ligne",refuse:"Refusée",retire:"Retirée"};
+async function mineDlg(){
+  const {data,error}=await sb.from("annonces").select("id,type,titre,commune,statut,motif_refus,expires_at,created_at").eq("user_id",USER.id).order("created_at",{ascending:false});
+  const now=new Date();
+  const li=(data||[]).map(a=>{const exp=new Date(a.expires_at)<now;return `<li><strong>${a.type==="offre"?"Propose":"Cherche"} · ${esc(a.titre)}</strong>
+    <span><span class="st">${exp&&a.statut==="valide"?"Expirée":STAT[a.statut]}</span> · ${esc(a.commune)} · jusqu'au ${esc(fdate(a.expires_at))}${a.motif_refus?" · motif : "+esc(a.motif_refus):""}</span>
+    <div class="row">${a.statut!=="retire"?`<button class="btn sm" data-act="prol" data-id="${esc(a.id)}">Prolonger 90 jours</button><button class="btn sm" data-act="ret" data-id="${esc(a.id)}">Retirer</button>`:""}<button class="btn sm" data-act="del" data-id="${esc(a.id)}">Supprimer</button></div></li>`}).join("");
+  openDlg(`<h2 id="dlgtitle">Mes annonces</h2><p class="sub">Connecté : ${esc(USER.email||"")}</p>
+  ${error?`<p class="err">${esc(error.message)}</p>`:li?`<ul class="mine">${li}</ul>`:`<p class="hint">Aucune annonce pour l'instant.</p>`}
+  <p class="row" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:16px"><button class="btn pri" data-go="offre">Je propose</button><button class="btn pri" data-go="demande">Je cherche</button><button class="btn" data-go="logout">Se déconnecter</button></p>`);
+}
+body.addEventListener("click",async e=>{
+  const g=e.target.closest("[data-go]");
+  if(g){const k=g.dataset.go;
+    if(k==="login")loginDlg("");else if(k==="mine")mineDlg();else if(k==="logout"){await sb.auth.signOut();dlg.close()}else formDlg(k);return}
+  const b=e.target.closest("[data-act]");if(!b)return;
+  const id=b.dataset.id;let r;
+  if(b.dataset.act==="del"){b.textContent="Confirmer la suppression";if(!b.dataset.c){b.dataset.c=1;return}r=await sb.from("annonces").delete().eq("id",id)}
+  else if(b.dataset.act==="ret")r=await sb.from("annonces").update({statut:"retire"}).eq("id",id);
+  else r=await sb.from("annonces").update({expires_at:new Date(Date.now()+90*864e5).toISOString()}).eq("id",id);
+  if(r.error){b.insertAdjacentHTML("afterend",`<span class="err">${esc(r.error.message)}</span>`);return}
+  mineDlg();loadAnnonces();
+});
+document.addEventListener("click",e=>{const a=e.target.closest("[data-a]");if(a){e.preventDefault();showAnnonce(a.dataset.a)}});
+$("bcherche").addEventListener("click",()=>formDlg("demande"));
+$("bpropose").addEventListener("click",()=>formDlg("offre"));
+$("acct").addEventListener("click",()=>USER?mineDlg():loginDlg(""));
+
+function initAnnonces(){
+  if(!sb)return;
+  $("act").hidden=false;
+  SRC.annonce={n:"Annonces",d:"Annonces publiées sur le site par des entreprises, maîtres d'ouvrage et particuliers.",u:"#",s:null};
+  $("src").insertAdjacentHTML("beforeend",`<option value="annonce">Annonces du site</option>`);
+  sb.auth.onAuthStateChange((ev,s)=>{setUser(s?.user||null);
+    if(ev==="SIGNED_IN"){let n="";try{n=sessionStorage.getItem("guichet-next")||"";sessionStorage.removeItem("guichet-next")}catch(e){}
+      if(n==="offre"||n==="demande")formDlg(n)}});
+  sb.auth.getSession().then(({data})=>setUser(data.session?.user||null));
+  loadAnnonces();
+}
+
 let tm;
 const go=()=>{shown=60;render()};
 $("q").addEventListener("input",()=>{clearTimeout(tm);tm=setTimeout(go,150)});
@@ -178,7 +425,7 @@ $("dots").addEventListener("click",e=>{const c=e.target.closest("circle[data-i]"
 $("clearsite").addEventListener("click",()=>{site=null;go()});
 $("more").addEventListener("click",()=>{shown+=60;render()});
 $("count").textContent="Chargement du stock…";
-fetch("data.json").then(r=>r.json()).then(j=>{D=j;S=j.sites;for(const it of D.items)it._n=norm(it.t+" "+it.f+" "+(it.e||""));sources();render()}).catch(()=>{$("count").textContent="Le stock n'a pas pu être chargé."});
+fetch("data.json").then(r=>r.json()).then(j=>{D=j;S=j.sites;for(const it of D.items)it._n=norm(it.t+" "+it.f+" "+(it.e||""));sources();render();initAnnonces()}).catch(()=>{$("count").textContent="Le stock n'a pas pu être chargé."});
 }
 </script>
 </body>

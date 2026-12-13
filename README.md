@@ -7,6 +7,10 @@ Moteur de recherche qui rassemble les stocks en ligne des plateformes française
 | Dossier | Rôle |
 | --- | --- |
 | `docs/index.html` | La page du site (un seul fichier). |
+| `docs/admin.html` | Page de modération des annonces (réservée au modérateur). |
+| `docs/mentions.html` | Mentions légales et confidentialité (blancs à compléter). |
+| `docs/config.js` | Adresse et clé publique de la base d'annonces Supabase. |
+| `supabase/schema.sql` | Tables et règles d'accès de la base d'annonces. |
 | `docs/data.json` | Le stock relevé. **Modifié uniquement par le relevé automatique.** |
 | `collecteur/releve.py` | Lit les catalogues des plateformes. |
 | `collecteur/normalize.py` | Les met au même format, classe par famille, rattache aux lieux de stock. |
@@ -34,3 +38,12 @@ En lien seulement : Cycle Up, Cyneo, Bâti Récup', Mat'low, La Réserve des Mat
 
 - Les données appartiennent aux plateformes : chaque article renvoie vers son annonce d'origine. Avant de rendre le site public, prévenir les plateformes concernées.
 - Le classement par famille se fait par mots-clés (`FAMILLES` dans `normalize.py`) : à ajuster si des articles sont mal rangés.
+
+## Annonces « Je cherche » / « Je propose »
+
+Les annonces sont stockées dans une base Supabase. Tant que `docs/config.js` est vide, le site fonctionne sans elles.
+
+- **Mise en route** : créer un projet Supabase (région UE), exécuter `supabase/schema.sql` dans le SQL Editor, renseigner l'URL du site dans Authentication → URL Configuration, puis copier l'URL du projet et la clé publique (anon / publishable) dans `docs/config.js`.
+- **Modérateur** : se connecter une fois sur le site, puis exécuter dans le SQL Editor la requête en fin de `schema.sql` avec son adresse e-mail.
+- **Modérer** : ouvrir `admin.html` sur le site.
+- **Règles d'accès** (testées) : un visiteur ne voit que les annonces validées et non expirées, jamais les coordonnées ; un utilisateur connecté voit les coordonnées des annonces en ligne ; un auteur ne peut ni valider ses annonces ni toucher à celles des autres ; une annonce modifiée après validation repasse en attente ; durée de vie 90 jours.
