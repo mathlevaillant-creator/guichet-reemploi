@@ -222,7 +222,7 @@ function sources(){
   const d=new Date(D.date+"T12:00:00");
   $("srclead").textContent=`${D.items.length.toLocaleString("fr-FR")} articles disponibles relevés le ${d.toLocaleDateString("fr-FR",{day:"numeric",month:"long",year:"numeric"})}, dans ${S.filter(z=>z.y!=null).length} lieux de stock. Les plateformes sans flux lisible restent accessibles en un clic.`;
   $("dek").textContent=`Un seul moteur pour les stocks en ligne de ${Object.keys(SRC).length} plateformes de réemploi : ${D.items.length.toLocaleString("fr-FR")} articles disponibles au ${d.toLocaleDateString("fr-FR")}. Tapez un élément, choisissez une famille ou un chantier, et voyez où le trouver.`;
-  $("auto").innerHTML=Object.entries(SRC).sort((a,b)=>(by[b[0]]||0)-(by[a[0]]||0)).map(([k,v])=>`<li><b><a href="${esc(v.u)}" target="_blank" rel="noopener">${v.n}</a></b><span class="n">${(by[k]||0).toLocaleString("fr-FR")}</span><span class="d">${esc(v.d)}<div class="bar" style="width:${(100*(by[k]||0)/max).toFixed(0)}%"></div></span></li>`).join("");
+  $("auto").innerHTML=Object.entries(SRC).sort((a,b)=>(by[b[0]]||0)-(by[a[0]]||0)).map(([k,v])=>`<li><b><a href="${esc(v.u)}" target="_blank" rel="noopener">${v.n}</a></b><span class="n">${(by[k]||0).toLocaleString("fr-FR")}</span><span class="d">${esc(v.d)}${(D.retard||{})[k]?`<br><b>Site injoignable lors du dernier relevé : stock du ${esc(new Date(D.retard[k]+"T12:00:00").toLocaleDateString("fr-FR"))}.</b>`:""}<div class="bar" style="width:${(100*(by[k]||0)/max).toFixed(0)}%"></div></span></li>`).join("");
   $("manual").innerHTML=MANUAL.map(m=>`<li><b><a href="${esc(m[1])}" target="_blank" rel="noopener">${esc(m[0])}</a></b><span></span><span class="d">${esc(m[2])}</span></li>`).join("");
 }
 let tm;

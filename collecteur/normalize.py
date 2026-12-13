@@ -147,11 +147,9 @@ for f in sorted(glob.glob(f"{RAW}/mineka*.json")):
         add("mineka", title, price, url, "", [("Minéka · Villeurbanne", 45.7514, 4.9187, False)], img)
 
 # ---------- Eco'Mat38 (Wix) ----------
-h = raw(f"{RAW}/ecomat_all.json")
+import os
+h = raw(f"{RAW}/ecomat_all.json") if os.path.exists(f"{RAW}/ecomat_all.json") else ""
 seen = set()
-for m in re.finditer(r'\{"id":"[0-9a-f-]{36}","options".*?"urlPart":"([^"]+)".*?"name":"((?:[^"\\]|\\.)*)"', h):
-    pass
-# extraction robuste : on lit chaque objet produit par ses champs
 for m in re.finditer(r'"price":([\d.]+),"comparePrice":[^,]*,"pricePerUnit":[^,]*,"sku":"[^"]*","isInStock":(true|false),"urlPart":"([^"]+)"[^{}]*?"name":"((?:[^"\\]|\\.)*)"', h):
     price, stock, part, name = m.groups()
     if part in seen or stock != "true": continue
@@ -160,7 +158,7 @@ for m in re.finditer(r'"price":([\d.]+),"comparePrice":[^,]*,"pricePerUnit":[^,]
     add("ecomat38", name, price, f"https://www.ecomat38.com/product-page/{part}", "", [("Eco'Mat38 · Saint-Appolinard (38)", 45.205, 5.317, False)])
 
 # ---------- RésoHabitat (Dolibarr, API publique) ----------
-r = json.loads(raw(f"{RAW}/reso_api.json"))
+r = json.loads(raw(f"{RAW}/reso_api.json")) if os.path.exists(f"{RAW}/reso_api.json") else {"items": []}
 for it in r["items"]:
     loc = it.get("location") or {}
     add("resohabitat", it["label"], it.get("price_ttc"),

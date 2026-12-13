@@ -21,7 +21,7 @@ Moteur de recherche qui rassemble les stocks en ligne des plateformes française
 
 ## Au quotidien
 
-- **Le stock** se met à jour seul chaque lundi. Si une plateforme ne répond plus ou a changé son site, le relevé échoue, rien n'est publié et GitHub envoie un e-mail : il faut alors adapter le lecteur de cette plateforme dans `collecteur/`.
+- **Le stock** se met à jour seul chaque lundi. Si une plateforme ne renvoie rien, son stock précédent est repris, la page l'indique (« site injoignable lors du dernier relevé ») et le relevé affiche un avertissement : regarder le diagnostic dans le journal de l'étape « Relever les catalogues » et adapter son lecteur dans `collecteur/`. Si plus de deux plateformes sont muettes ou si le total chute de moitié, rien n'est publié et GitHub envoie un e-mail.
 - **Améliorer la page** : modifier `docs/index.html` (directement sur GitHub, ou en le demandant à Claude). Le site se republie tout seul après chaque modification.
 - **Ajouter une plateforme** : ajouter sa lecture dans `releve.py`, son traitement dans `normalize.py` (lieu, coordonnées), son nom dans `controle.py` (`SOURCES`) et sa fiche dans la liste `SRC` de `index.html`.
 
