@@ -115,6 +115,15 @@ create policy contacts_write on public.contacts for all to authenticated
   using (exists (select 1 from public.annonces a where a.id = annonce_id and (a.user_id = auth.uid() or public.is_admin())))
   with check (exists (select 1 from public.annonces a where a.id = annonce_id and (a.user_id = auth.uid() or public.is_admin())));
 
+-- ---------- Accès par l'API du site ----------
+-- Explicite, au cas où « Grant API access to new tables » n'était pas coché.
+-- Sans danger : ce sont les règles ci-dessus (RLS) qui filtrent ce que chacun voit.
+grant usage on schema public to anon, authenticated;
+grant select on public.annonces to anon, authenticated;
+grant insert, update, delete on public.annonces to authenticated;
+grant select, insert, update, delete on public.contacts to authenticated;
+grant execute on function public.is_admin() to anon, authenticated;
+
 -- ---------- Après votre première connexion sur le site ----------
 -- Remplacez l'adresse ci-dessous par la vôtre, puis exécutez ces deux lignes :
 -- insert into public.admins (user_id)
