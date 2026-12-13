@@ -96,58 +96,6 @@ button,select,input{font:inherit;font-size:16px;color:var(--ink)}
   </section>
 </div></main>
 
-<style>
-#src-band{background:var(--ink);color:var(--bg)}
-#src-band h2{font-size:clamp(26px,3.4vw,38px)}
-#src-band p{max-width:72ch}
-#src-band .lead{color:light-dark(#b9dbe6,#3d5a66)}
-:root[data-theme=dark] #src-band .lead{color:#3d5a66}
-#srcgrid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:32px;margin-top:22px}
-@media(max-width:900px){#srcgrid{grid-template-columns:minmax(0,1fr)}}
-#src-band h3{font-size:20px;margin-bottom:10px}
-.rows{list-style:none;margin:0;padding:0}
-.rows li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;padding:10px 0;border-bottom:1px solid color-mix(in srgb,var(--bg) 25%,transparent)}
-.rows b{font-weight:600}
-.rows .n{font-family:"Space Grotesk",sans-serif;font-size:20px;font-weight:700;text-align:right}
-.rows .d{grid-column:1/-1;font-size:14px;opacity:.8}
-.bar{height:6px;background:var(--pink);border-radius:3px;margin-top:4px}
-#src-band a{color:var(--bg)}
-</style>
-<section class="band" id="src-band"><div class="wrap">
-  <h2>Cinq catalogues lus automatiquement, les autres en lien</h2>
-  <p class="lead" id="srclead"></p>
-  <div id="srcgrid">
-    <div><h3>Flux automatiques</h3><ul class="rows" id="auto"></ul></div>
-    <div><h3>Catalogues à consulter sur leur site</h3><ul class="rows" id="manual"></ul></div>
-  </div>
-</div></section>
-
-<style>
-#how h2{font-size:clamp(24px,3vw,34px)}
-#steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;margin-top:18px}
-@media(max-width:800px){#steps{grid-template-columns:minmax(0,1fr)}}
-#steps div{background:var(--panel);border-radius:12px;padding:16px 18px}
-#steps h3{font-size:18px;margin-bottom:6px}
-#steps p{margin:0;font-size:15px}
-#limits{margin-top:20px;font-size:15px;color:var(--mute);max-width:80ch}
-#limits li{margin-bottom:4px}
-</style>
-<section class="band" id="how"><div class="wrap">
-  <h2>Comment la base reste à jour</h2>
-  <div id="steps">
-    <div><h3>Relevé</h3><p>Chaque lundi, un script lit chaque catalogue par son flux public : flux produits Shopify (Articonnex, Backacia), boutique Odoo (Minéka), catalogue Wix (Eco'Mat38), API du catalogue Dolibarr (RésoHabitat). Seuls les articles marqués disponibles sont gardés.</p></div>
-    <div><h3>Classement</h3><p>Chaque article est rangé dans une famille de lot par mots-clés (faux plafonds, sanitaires, chemins de câbles…) et rattaché à son lieu de stock, pour la carte et le tri par distance.</p></div>
-    <div><h3>Publication</h3><p>Si chaque plateforme a bien répondu, les nouvelles données remplacent les anciennes et le site se met à jour tout seul. La date du dernier relevé est affichée en haut de page ; le stock réel fait foi sur le site de la plateforme.</p></div>
-  </div>
-  <ul id="limits">
-    <li>Prix tels qu'affichés par la plateforme (TTC chez les ressourceries, parfois HT ou « à négocier » sur les places de marché) ; un prix vide signifie « sur demande ».</li>
-    <li>Articonnex mélange réemploi et neuf déclassé ou déstocké ; la mention figure sur chaque ligne quand la plateforme l'indique.</li>
-    <li>Backacia ne donne pas toujours l'adresse d'enlèvement : ces articles sont placés en Île-de-France, siège de la plateforme, et marqués « lieu approximatif ».</li>
-    <li>Articonnex : tout le catalogue est parcouru, mais seuls les articles marqués disponibles sont affichés.</li>
-    <li>Le classement par famille est automatique : un article mal rangé reste trouvable par la recherche texte.</li>
-  </ul>
-</div></section>
-
 <script>
 {
 const FAM=[["Faux plafonds",1],["Faux planchers",1],["Cloisons",1],["Moquette",1],["Parquet",1],["Chemins de câbles",1],["Luminaires et BAES",1],["Sanitaires",1],["Sols et carrelage",0],["Menuiseries",0],["Plâtrerie",0],["Isolation",0],["Bois et panneaux",0],["Quincaillerie",0],["CVC et plomberie",0],["Électricité",0],["Gros œuvre et couverture",0],["Mobilier",0],["Autres",0]];
@@ -217,13 +165,8 @@ function render(){
 }
 function filteredNoSite(){const k=site;site=null;const r=filtered();site=k;return r}
 function sources(){
-  const by={};for(const it of D.items)by[it.s]=(by[it.s]||0)+1;
-  const max=Math.max(...Object.values(by));
   const d=new Date(D.date+"T12:00:00");
-  $("srclead").textContent=`${D.items.length.toLocaleString("fr-FR")} articles disponibles relevés le ${d.toLocaleDateString("fr-FR",{day:"numeric",month:"long",year:"numeric"})}, dans ${S.filter(z=>z.y!=null).length} lieux de stock. Les plateformes sans flux lisible restent accessibles en un clic.`;
-  $("dek").textContent=`Un seul moteur pour les stocks en ligne de ${Object.keys(SRC).length} plateformes de réemploi : ${D.items.length.toLocaleString("fr-FR")} articles disponibles au ${d.toLocaleDateString("fr-FR")}. Tapez un élément, choisissez une famille ou un chantier, et voyez où le trouver.`;
-  $("auto").innerHTML=Object.entries(SRC).sort((a,b)=>(by[b[0]]||0)-(by[a[0]]||0)).map(([k,v])=>`<li><b><a href="${esc(v.u)}" target="_blank" rel="noopener">${v.n}</a></b><span class="n">${(by[k]||0).toLocaleString("fr-FR")}</span><span class="d">${esc(v.d)}${(D.retard||{})[k]?`<br><b>Site injoignable lors du dernier relevé : stock du ${esc(new Date(D.retard[k]+"T12:00:00").toLocaleDateString("fr-FR"))}.</b>`:""}<div class="bar" style="width:${(100*(by[k]||0)/max).toFixed(0)}%"></div></span></li>`).join("");
-  $("manual").innerHTML=MANUAL.map(m=>`<li><b><a href="${esc(m[1])}" target="_blank" rel="noopener">${esc(m[0])}</a></b><span></span><span class="d">${esc(m[2])}</span></li>`).join("");
+  $("dek").textContent=`${D.items.length.toLocaleString("fr-FR")} articles de réemploi disponibles au ${d.toLocaleDateString("fr-FR")}, sur ${Object.keys(SRC).length} plateformes. Tapez un élément, choisissez une famille ou un chantier, et voyez où le trouver.`;
 }
 let tm;
 const go=()=>{shown=60;render()};
