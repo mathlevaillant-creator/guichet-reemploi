@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Guichet unique réemploi</title>
+<meta name="claude:search" content="Moteur de recherche qui rassemble les stocks en ligne de plusieurs plateformes françaises de matériaux de réemploi du bâtiment. On tape un élément (faux plafond, WC, porte…), on filtre par famille, plateforme ou chantier, et on voit sur une carte de France où il est disponible, avec prix et lien vers l'annonce. Comparateur façon Kayak ou Booking, appliqué au réemploi.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#dff1f7,#06222e);--ink:light-dark(#06222e,#e3f2f7);--mute:light-dark(#3d5a66,#9fbfcb);--panel:light-dark(#ffffff,#0c3242);--line:light-dark(#b9dbe6,#1d4a5c);--pink:#ff2e7e;--land:light-dark(#ffffff,#0f3b4d);--sea:light-dark(#cbe8f1,#06222e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",system-ui,sans-serif;line-height:1.05;margin:0}
+a{color:inherit}
+.band{padding-block:clamp(22px,3.5vw,48px);padding-inline:max(4vw,16px)}
+.wrap{max-width:1240px;margin-inline:auto}
+.scroll{overflow-x:auto}
+button,select,input{font:inherit;font-size:16px;color:var(--ink)}
+:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#top{padding-bottom:0}
+#top h1{font-size:clamp(32px,5vw,52px);font-weight:700;max-width:18ch}
+#dek{color:var(--mute);margin:12px 0 0;max-width:68ch}
+#search{display:grid;grid-template-columns:minmax(0,2.2fr) repeat(3,minmax(0,1fr));gap:10px;margin-top:22px}
+#search input,#search select{height:52px;border:2px solid var(--ink);border-radius:10px;background:var(--panel);padding:0 14px;width:100%}
+#q{font-size:18px}
+@media(max-width:860px){#search{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}#q{grid-column:1/-1}}
+#chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;align-items:center}
+#chips span{color:var(--mute);font-size:14px;margin-right:4px}
+.chip{min-height:44px;padding:0 14px;border-radius:999px;border:1.5px solid var(--ink);background:transparent;cursor:pointer}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+</style>
+<header class="band" id="top"><div class="wrap">
+  <h1>Où trouver cet élément de réemploi&nbsp;?</h1>
+  <p id="dek">Recherche dans les stocks en ligne des plateformes de réemploi.</p>
+  <form id="search" role="search">
+    <input id="q" type="search" placeholder="Ex. faux plafond 60x60, WC suspendu, porte 83…" autocomplete="off" aria-label="Élément recherché">
+    <select id="fam" aria-label="Famille"></select>
+    <select id="src" aria-label="Plateforme"></select>
+    <select id="near" aria-label="Chantier près de"></select>
+  </form>
+  <div id="chips"><span>Gisements faciles&nbsp;:</span></div>
+</div></header>
+
+<style>
+#main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:24px;align-items:start}
+@media(max-width:900px){#main{grid-template-columns:minmax(0,1fr)}}
+#mapbox{position:relative;background:var(--sea);border-radius:14px;overflow:hidden}
+#map{display:block;width:100%;height:auto}
+#map .land{fill:var(--land);stroke:var(--line);stroke-width:2}
+#map circle{fill:var(--pink);fill-opacity:.82;stroke:var(--panel);stroke-width:3;cursor:pointer}
+#map circle.off{fill:var(--mute);fill-opacity:.35}
+#map circle.sel{stroke:var(--ink);stroke-width:5}
+#map text{font:600 22px Inter,sans-serif;fill:var(--ink);paint-order:stroke;stroke:var(--sea);stroke-width:6px;pointer-events:none}
+#map .city{fill:var(--ink);fill-opacity:1;stroke:none;cursor:default}
+#maphelp{font-size:14px;color:var(--mute);margin:8px 2px 0}
+#sitebar[hidden]{display:none}
+#sitebar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:10px 0 0}
+#sitebar button{min-height:40px;border:0;background:var(--ink);color:var(--bg);border-radius:8px;padding:0 12px;cursor:pointer}
+#count{font-family:"Space Grotesk",sans-serif;font-size:22px;font-weight:700;margin:0 0 4px}
+#also{font-size:14px;color:var(--mute);margin:0 0 12px}
+#also a{color:var(--ink);font-weight:600;margin-right:10px;white-space:nowrap}
+#list{list-style:none;margin:0;padding:0;border-top:2px solid var(--ink)}
+#list li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 14px;padding:12px 2px;border-bottom:1px solid var(--line)}
+#list .t{font-weight:600}
+#list .t a{text-decoration:none}
+#list .t a:hover{text-decoration:underline}
+#list .m{grid-column:1;font-size:14px;color:var(--mute)}
+#list .p{grid-row:1/3;grid-column:2;text-align:right;font-family:"Space Grotesk",sans-serif;font-size:20px;font-weight:700;white-space:nowrap}
+#list .p small{display:block;font:400 13px Inter,sans-serif;color:var(--mute)}
+.tag{display:inline-block;font-size:13px;border:1px solid var(--line);border-radius:6px;padding:0 6px;margin-right:6px;color:var(--ink)}
+.tag.g{background:var(--pink);border-color:var(--pink);color:#fff}
+#more{margin-top:14px;min-height:44px;width:100%;border:2px solid var(--ink);border-radius:10px;background:transparent;cursor:pointer;font-weight:600}
+#empty{padding:20px 0;color:var(--mute)}
+</style>
+<main class="band" id="res"><div class="wrap" id="main">
+  <section aria-label="Carte des stocks">
+    <div id="mapbox"><svg id="map" viewBox="0 0 1067 1020" role="img" aria-label="Carte de France des lieux de stock"><path class="land" d="M552.2,21.3L553.9,27.9L557.1,32.5L558.4,35.8L556.4,37.9L557.4,43.3L556.6,45.0L556.9,45.8L558.1,46.5L558.9,48.3L560.6,48.7L562.3,48.7L563.8,49.2L564.3,50.4L567.6,53.4L568.8,56.1L570.5,57.6L576.2,60.2L578.2,59.7L581.4,55.1L586.6,53.2L594.1,52.1L596.3,54.9L598.0,58.5L599.5,59.1L601.0,60.3L601.0,64.4L603.2,73.0L603.7,77.4L605.7,79.2L609.9,81.1L614.6,79.7L616.4,78.6L617.9,78.1L619.3,78.7L618.6,80.8L623.8,81.3L627.0,82.3L629.5,85.5L630.0,93.9L633.0,100.2L633.5,99.5L634.0,99.0L635.7,96.3L637.2,95.3L642.9,95.5L645.6,97.0L648.3,97.5L654.3,95.6L657.8,98.5L660.7,100.5L663.9,104.9L664.2,103.7L665.2,102.7L666.7,103.4L667.9,104.7L667.2,106.6L664.7,108.8L664.2,111.3L662.7,117.2L664.9,117.1L666.4,117.2L667.9,122.5L668.4,124.0L665.2,125.8L663.5,127.5L662.7,129.4L663.5,131.1L663.0,132.4L667.7,134.6L673.1,134.0L683.8,136.8L695.4,131.9L699.1,131.1L700.4,128.4L700.6,124.5L700.4,123.3L700.9,121.6L710.0,113.9L711.3,115.7L714.0,116.1L713.5,119.8L712.5,120.8L710.8,123.7L710.8,125.3L708.3,132.6L708.8,135.6L713.3,138.7L713.0,140.9L712.3,142.9L711.5,144.1L711.5,145.3L712.3,146.8L713.0,151.3L716.2,151.3L720.7,150.3L724.7,153.4L728.4,154.7L732.1,159.4L734.3,161.3L739.0,161.0L742.0,162.1L743.7,165.2L743.0,165.9L743.0,168.2L744.5,168.9L745.2,168.2L745.7,167.4L747.0,167.9L749.7,169.1L753.7,175.5L754.2,177.3L753.7,179.2L755.6,180.6L759.1,178.2L762.6,178.5L764.3,178.7L764.6,177.5L767.0,175.7L770.3,176.7L772.5,176.5L774.2,175.0L776.5,176.0L779.4,178.9L782.4,180.7L787.9,183.1L790.1,185.5L797.0,184.8L798.5,183.6L798.5,182.4L799.5,181.6L801.0,180.6L806.9,180.2L808.9,181.1L814.1,184.3L815.9,184.6L818.1,183.6L819.3,183.4L826.8,187.5L827.5,189.2L827.3,189.8L831.2,193.9L831.0,195.2L829.5,196.3L831.0,198.6L835.7,203.4L835.7,204.7L836.9,205.4L837.9,207.4L838.2,208.1L838.4,209.3L839.6,208.6L840.4,210.3L839.9,212.6L841.6,214.5L847.3,215.3L849.3,213.7L848.6,210.4L849.6,208.9L854.5,209.3L859.7,211.8L861.0,215.3L863.4,219.2L865.7,217.5L865.4,216.4L866.4,215.8L870.1,218.2L877.1,218.5L879.3,219.6L880.5,217.7L881.5,217.0L883.5,216.5L884.3,214.5L885.7,213.5L887.5,213.0L889.0,214.2L893.2,214.8L893.2,216.7L892.9,217.2L895.4,220.6L897.9,222.6L902.3,223.8L903.6,225.6L904.8,226.3L905.8,226.1L907.5,225.6L909.8,226.3L911.3,226.1L913.7,225.1L923.4,226.3L935.5,232.1L943.0,234.1L941.7,235.8L936.3,247.9L935.1,249.6L931.8,251.0L931.6,251.5L931.1,253.0L930.3,253.8L928.1,254.0L926.9,255.2L926.4,257.9L924.9,259.7L922.2,262.3L919.9,263.6L916.2,268.5L915.7,275.3L916.5,278.0L914.0,280.2L913.5,283.1L912.5,284.6L911.8,286.8L911.3,290.7L911.8,293.2L912.0,295.9L910.0,298.1L908.3,301.0L907.8,304.7L902.6,312.1L902.1,314.8L901.4,316.1L900.4,318.5L900.1,324.6L903.1,332.9L900.6,335.9L900.4,338.9L899.9,340.3L899.1,341.3L898.9,342.2L898.9,342.7L899.4,345.0L898.1,346.5L896.9,350.3L897.4,355.2L897.1,357.5L895.7,359.2L896.1,362.4L897.4,363.4L899.9,367.8L900.6,368.7L901.4,370.2L900.9,371.5L896.6,373.4L893.7,375.8L894.9,376.8L895.2,377.8L894.4,378.5L893.2,378.5L893.4,379.3L893.9,380.1L893.9,380.7L892.7,381.8L891.2,381.3L889.7,380.8L889.0,381.7L889.5,382.5L890.0,383.5L889.5,384.9L887.2,386.7L883.8,386.7L879.8,387.1L876.8,388.3L876.1,387.7L875.6,387.1L872.1,385.7L872.9,381.2L870.1,381.2L867.6,380.3L862.4,380.7L861.2,380.1L860.0,380.7L858.7,382.2L859.7,384.7L858.2,386.6L855.3,387.6L853.5,390.4L851.5,393.3L859.5,393.8L861.7,394.0L863.4,396.0L862.2,397.5L861.0,398.0L859.5,399.6L857.5,400.9L857.5,405.5L850.8,410.9L849.3,413.2L842.9,418.0L841.9,420.2L841.4,420.8L839.2,422.2L838.9,425.6L832.7,431.3L822.1,435.5L821.3,439.9L822.5,442.8L822.1,444.8L821.6,446.0L820.3,449.7L820.8,450.9L821.3,453.1L820.3,454.9L817.3,456.6L814.9,459.3L800.7,470.5L800.0,473.0L799.3,477.9L796.0,482.8L795.8,484.0L796.0,484.8L796.0,486.0L796.0,487.4L795.8,488.2L800.0,491.4L801.0,494.1L798.8,499.0L798.0,502.7L798.0,504.8L796.3,505.8L795.5,505.8L794.5,505.8L788.8,508.8L789.1,511.3L790.3,513.7L788.8,516.9L793.6,515.2L799.0,516.1L804.7,510.8L810.9,505.9L810.2,503.4L808.2,503.6L807.2,501.6L806.7,499.5L806.7,497.2L810.2,492.4L814.4,489.9L819.1,489.2L829.2,484.3L844.1,487.0L845.8,488.6L845.8,490.4L843.6,494.3L844.6,497.7L848.6,503.1L844.8,511.3L844.8,516.6L851.5,518.8L850.8,520.3L850.1,521.5L850.3,522.3L850.3,524.3L850.3,525.0L851.5,525.5L852.5,524.7L854.5,525.2L859.5,530.8L860.7,533.8L861.5,536.7L861.0,538.0L859.7,540.1L858.2,543.1L855.3,545.0L852.3,545.5L851.8,546.0L851.5,547.1L850.8,546.6L849.6,546.1L846.8,547.3L845.6,550.5L845.6,554.1L847.8,560.3L851.5,562.2L854.0,564.0L857.0,565.4L858.2,567.4L857.5,569.8L857.2,571.5L858.5,573.3L859.2,578.9L865.4,582.9L866.2,584.1L867.2,586.5L870.9,588.5L871.4,590.2L869.4,594.3L866.9,597.6L867.9,602.5L865.9,605.7L864.2,608.6L862.9,607.4L860.0,607.9L856.7,610.0L854.5,613.0L852.3,613.2L851.3,614.2L852.0,615.2L849.8,617.1L844.6,614.7L841.9,614.5L839.9,615.9L838.2,615.9L835.2,617.4L833.9,618.6L834.2,621.6L835.4,623.3L835.7,625.0L837.2,627.0L841.4,628.7L841.6,637.1L845.1,641.2L851.3,644.4L855.8,643.9L860.5,646.8L861.0,647.8L861.0,648.3L860.7,649.0L860.2,650.7L861.5,655.2L863.9,660.3L862.9,661.5L859.2,660.8L856.5,663.3L856.7,667.4L853.3,672.4L849.1,676.7L850.8,682.6L854.8,686.5L852.0,688.5L851.3,692.4L851.5,693.7L853.3,696.1L854.5,698.9L855.8,700.5L857.7,702.3L858.2,704.2L859.2,705.9L861.0,706.0L862.7,705.7L867.6,708.2L877.8,714.0L880.8,714.8L882.3,716.0L883.3,717.5L886.7,717.7L900.6,714.0L905.6,712.5L905.6,717.5L907.8,720.9L908.0,723.3L906.1,725.1L905.1,727.3L903.8,730.7L898.9,735.6L894.4,741.3L893.7,746.1L894.2,751.5L893.4,751.5L893.2,752.0L893.2,753.5L892.2,753.8L891.2,755.0L889.7,754.5L887.2,754.2L885.7,756.5L884.7,758.4L883.8,760.2L882.5,761.4L879.8,760.8L877.1,761.6L876.3,763.6L874.6,765.6L872.6,764.0L870.9,764.5L869.9,765.8L869.1,769.4L869.6,772.6L870.1,774.6L868.1,773.6L866.4,773.1L864.4,774.9L862.9,776.5L861.5,775.3L858.7,775.3L856.7,777.3L857.0,779.2L857.2,779.5L855.3,782.7L853.5,786.2L851.5,787.4L851.3,786.4L850.5,786.4L850.8,788.4L849.1,788.4L845.6,789.1L843.6,787.8L841.9,789.3L841.1,793.3L839.4,795.2L837.4,796.7L836.4,798.6L832.7,801.6L833.7,803.6L839.4,802.6L838.9,805.2L837.4,807.9L838.4,809.9L835.7,811.7L833.7,812.6L832.7,812.1L831.7,811.6L828.7,811.7L827.8,813.9L824.5,814.4L820.6,814.8L817.6,816.5L817.1,819.5L815.1,820.9L814.1,819.5L810.9,818.2L806.7,818.3L804.0,819.7L802.2,822.7L803.5,825.8L804.0,826.4L798.3,826.9L798.8,825.9L800.7,824.7L799.3,821.5L794.8,822.2L792.8,820.2L788.8,819.9L787.4,818.0L787.6,816.6L785.4,816.8L784.4,818.5L786.6,821.2L787.6,822.9L783.9,822.7L781.7,825.6L777.2,823.1L777.9,821.0L778.7,819.3L776.7,818.5L776.2,817.0L773.7,816.8L770.0,813.1L767.8,811.4L765.6,812.3L763.3,813.3L761.3,811.9L759.9,809.2L758.1,809.2L754.4,809.2L750.9,808.9L748.2,809.2L747.0,806.7L747.7,804.7L747.5,802.0L747.0,800.3L743.0,794.5L734.1,797.1L727.1,797.2L723.7,794.2L724.7,789.1L732.8,787.8L736.1,786.1L738.3,782.0L736.1,781.0L732.3,781.4L730.4,778.1L730.1,776.6L728.1,776.1L726.1,775.8L724.7,774.1L723.9,776.1L723.4,778.3L724.4,781.0L726.1,782.4L726.4,787.1L722.7,788.6L718.0,785.9L715.5,787.4L713.0,788.4L712.8,790.3L713.8,793.5L714.3,794.9L712.5,794.2L708.6,790.1L705.1,785.1L705.1,777.5L703.8,774.3L701.9,772.1L703.8,776.1L704.1,784.4L706.8,789.8L710.5,793.3L708.3,795.5L694.7,794.0L692.9,791.1L694.4,788.3L692.2,785.7L682.0,785.2L666.4,783.5L663.0,781.4L663.0,776.8L661.2,774.8L653.3,774.9L649.8,776.8L628.0,792.5L620.3,802.0L616.1,801.1L611.7,801.6L602.0,808.0L600.3,810.4L598.5,812.3L596.5,814.8L594.6,817.8L592.3,821.2L591.1,824.6L589.4,829.1L588.4,833.5L587.9,836.7L588.9,839.3L587.9,850.9L588.1,857.5L587.9,867.1L588.6,874.6L591.1,876.6L594.6,877.4L595.1,879.6L595.6,881.8L597.3,884.4L597.5,886.9L592.8,887.6L589.6,886.7L588.1,885.5L587.1,883.5L584.6,883.2L582.7,883.8L578.2,884.9L576.0,885.0L573.7,885.9L570.5,888.7L566.3,888.6L563.8,889.4L560.4,892.8L561.9,895.7L560.1,896.2L555.4,894.7L553.4,895.3L552.4,897.4L550.9,897.2L548.2,896.0L545.7,893.3L544.3,891.6L538.1,889.1L535.3,887.1L528.9,888.7L524.7,888.9L523.7,890.9L521.7,892.8L519.7,894.8L517.0,895.3L515.0,894.5L513.0,891.8L511.3,886.4L508.8,885.7L503.4,882.5L497.7,881.1L496.4,880.3L496.2,879.8L497.2,875.1L500.1,873.7L499.2,872.4L496.4,871.0L489.2,868.1L484.8,865.1L481.8,865.9L478.6,869.8L476.1,869.0L473.4,863.8L471.6,861.1L470.7,860.5L469.4,858.7L458.5,859.4L456.8,858.4L455.5,855.5L453.6,852.9L446.4,851.9L444.6,850.6L443.4,850.6L441.9,851.6L440.2,850.1L437.4,848.7L433.5,846.7L430.8,846.5L427.3,845.3L423.8,846.2L423.6,849.7L423.3,853.6L422.6,854.5L423.1,855.8L424.6,858.5L424.3,860.4L422.8,861.6L411.9,861.4L408.2,861.7L405.5,861.6L405.0,860.7L405.0,860.0L401.8,858.7L398.5,862.9L396.6,861.7L393.8,858.4L389.1,857.5L383.7,859.2L376.0,861.6L372.8,859.9L372.0,858.9L370.3,858.4L370.0,857.0L368.6,855.5L367.3,852.3L366.3,851.1L362.4,851.4L357.7,846.9L356.4,845.7L355.4,847.5L354.4,847.0L349.5,850.9L343.5,849.2L341.8,851.6L340.1,852.6L338.8,852.3L338.8,851.1L338.1,850.2L336.6,850.1L336.8,849.2L333.9,845.0L330.4,842.3L328.9,842.3L327.7,841.5L327.4,840.1L327.7,838.9L326.2,835.4L319.2,835.7L311.1,834.4L307.8,831.3L304.4,830.7L302.6,829.5L299.4,829.5L294.7,826.1L289.5,824.4L288.0,821.7L290.0,819.0L287.0,819.3L285.3,822.7L284.6,826.6L281.6,826.9L278.4,825.4L276.1,821.9L279.6,817.7L281.6,813.3L282.1,805.7L279.1,803.5L277.6,804.0L272.7,801.6L270.2,802.3L269.4,804.8L267.7,805.5L266.2,804.8L265.2,802.8L265.5,801.3L264.7,800.3L262.7,799.6L259.8,800.3L258.3,800.9L258.0,800.1L256.8,796.9L254.8,794.7L255.1,791.5L255.3,791.7L256.8,791.7L264.2,790.0L267.5,786.8L269.2,784.9L271.2,780.7L274.4,776.1L276.9,772.1L279.1,763.1L283.6,741.0L290.5,699.8L292.7,679.5L292.0,675.3L294.0,671.6L294.2,669.7L296.9,663.5L302.9,664.5L306.6,663.0L305.1,659.6L305.4,658.3L299.4,652.9L298.7,652.3L297.9,652.2L297.4,652.9L297.2,653.5L293.7,659.3L292.2,666.2L296.0,617.9L300.2,580.9L302.9,574.7L305.1,572.6L305.9,573.5L305.9,575.3L305.4,576.2L305.6,577.4L307.1,579.2L314.5,584.6L324.0,594.4L326.7,600.3L327.7,606.1L329.4,616.5L333.9,625.5L338.8,629.5L340.1,631.4L339.8,633.9L340.3,638.2L341.8,640.5L341.3,636.3L341.5,632.4L339.1,628.5L339.6,627.7L343.0,628.9L342.8,627.0L337.1,624.7L333.4,620.1L329.9,597.8L326.7,587.7L324.0,582.3L310.8,571.3L310.3,568.9L307.6,567.7L301.9,563.2L299.4,562.2L297.7,560.0L294.0,559.5L294.0,552.0L298.4,549.3L304.1,554.6L305.9,555.9L309.1,556.4L301.2,549.2L300.7,547.1L299.9,544.3L300.2,542.8L300.9,541.6L301.9,540.4L303.6,539.7L304.6,539.5L304.9,537.4L304.1,535.5L303.9,534.7L305.1,533.6L303.1,531.4L303.6,529.2L305.6,528.4L306.4,526.0L305.6,525.2L303.9,524.3L303.6,522.5L303.1,520.3L302.9,519.6L301.6,519.3L300.9,518.4L301.6,517.3L299.7,515.7L299.4,515.2L299.4,514.4L297.9,514.4L296.4,514.2L295.2,513.4L295.7,511.5L296.9,510.3L297.4,507.1L302.6,502.7L302.4,501.2L300.7,497.7L295.0,498.9L293.2,501.6L290.7,498.0L288.8,497.7L285.3,495.0L280.6,495.8L278.1,493.4L276.6,489.2L273.2,487.7L266.7,486.9L266.2,484.5L260.3,481.8L257.3,480.8L256.1,477.7L255.6,477.9L256.1,480.4L255.1,480.6L252.8,472.3L252.1,470.1L251.1,467.6L249.6,465.2L247.9,463.4L246.1,460.0L243.9,459.5L241.2,454.8L235.2,449.2L232.8,448.0L232.0,444.5L232.0,440.6L234.2,438.4L235.0,435.9L238.5,432.7L240.4,427.4L241.4,424.7L239.9,421.9L234.7,418.5L224.3,415.8L226.1,414.4L229.0,413.6L229.8,412.4L230.0,409.5L229.0,406.5L229.5,404.1L230.5,402.1L238.5,400.7L239.4,400.1L240.4,400.7L244.4,402.1L245.1,401.4L246.6,401.6L247.9,402.6L246.4,403.4L252.1,406.0L254.3,408.2L259.8,408.9L255.6,407.5L252.3,404.0L247.4,400.6L244.4,400.1L242.9,398.7L230.8,398.7L228.1,400.7L227.6,401.9L224.6,403.3L221.9,405.3L219.1,404.8L216.4,401.9L214.2,401.3L212.9,401.4L212.2,402.4L212.2,403.4L203.5,400.1L205.3,399.6L209.7,400.7L210.2,398.0L207.7,395.2L207.0,395.7L207.2,396.5L207.0,397.9L206.2,395.0L202.5,391.6L208.7,388.4L210.7,388.9L210.2,389.8L211.4,389.6L213.9,387.6L211.2,387.4L210.7,385.5L208.2,384.7L207.7,382.2L207.7,380.1L214.4,379.3L214.7,379.1L211.7,379.3L205.3,377.1L202.3,378.0L199.1,378.3L198.1,378.6L198.6,377.8L200.8,375.9L200.0,375.6L198.1,375.8L197.6,376.1L198.3,376.6L196.6,377.3L195.1,376.6L194.1,379.6L190.6,378.8L185.7,380.1L183.7,379.6L182.7,378.5L181.5,376.3L180.5,375.4L179.5,375.2L179.5,374.6L179.5,373.4L182.5,375.4L183.2,374.7L184.2,374.7L184.7,374.7L186.2,374.4L189.9,374.9L190.9,373.2L193.9,367.6L192.4,366.3L193.1,367.6L191.9,368.3L192.4,369.5L191.4,369.8L187.7,367.1L190.4,367.8L188.6,366.1L187.7,366.3L182.5,367.3L181.2,369.3L177.7,370.5L178.0,369.8L177.2,369.2L176.8,369.8L176.0,368.7L176.0,366.8L175.8,366.3L174.5,364.8L173.8,363.6L174.3,365.6L174.3,368.7L175.3,370.9L176.8,372.5L176.5,373.6L176.0,373.6L174.8,372.9L173.3,371.2L172.8,371.7L171.8,372.2L171.3,369.3L170.6,370.5L170.1,371.9L169.1,371.2L165.9,372.4L165.4,371.5L165.1,370.5L163.6,370.2L163.4,371.4L163.9,371.9L163.6,378.1L166.3,382.2L163.9,381.7L163.1,382.2L162.1,378.5L162.9,375.6L162.9,371.9L161.6,368.8L159.9,367.3L158.7,366.6L158.4,364.8L164.4,359.5L164.1,358.5L163.9,356.8L162.9,357.3L162.4,355.5L162.1,354.8L160.9,355.7L158.9,355.3L160.4,356.5L161.1,358.9L160.6,359.0L160.6,359.5L159.4,359.4L157.9,360.2L158.9,361.6L157.4,363.1L156.7,364.4L154.0,361.6L149.2,360.4L148.8,359.7L152.7,360.9L151.5,359.5L147.5,358.9L148.0,358.0L148.5,357.3L148.8,356.0L150.2,356.2L151.7,352.6L152.7,351.3L149.2,354.8L145.8,356.3L146.8,357.0L147.0,358.2L140.3,359.2L138.1,356.2L136.4,353.1L135.6,351.9L133.9,352.6L129.7,352.1L128.4,351.8L127.4,350.6L123.5,350.3L122.2,348.7L117.8,349.8L114.8,350.1L113.3,349.6L111.6,346.7L110.8,345.7L110.6,344.5L109.3,343.7L107.6,341.1L104.1,339.6L104.1,343.2L101.2,344.5L102.4,344.3L103.2,343.0L101.7,343.3L100.7,344.5L98.0,342.5L96.0,342.0L94.5,339.3L93.5,338.8L94.7,341.6L95.7,343.0L94.0,343.3L92.7,344.5L90.5,342.5L91.3,344.5L90.8,345.2L92.7,345.9L90.5,348.7L87.8,349.8L77.6,348.6L77.6,346.5L78.6,346.4L79.6,345.5L78.4,341.1L76.6,336.6L67.2,327.8L65.7,328.0L64.0,329.5L60.5,327.3L53.1,325.9L53.8,324.9L54.6,323.6L54.8,322.9L55.3,322.6L56.1,323.2L82.3,319.5L83.6,318.5L84.1,314.5L82.8,312.6L81.6,309.4L78.1,308.5L77.4,307.4L75.4,307.4L69.9,305.7L68.0,309.7L65.0,312.3L65.7,309.6L64.7,307.5L64.7,305.5L65.5,304.7L64.2,303.5L60.3,302.3L60.8,301.0L62.0,301.1L63.8,301.0L63.8,299.6L64.7,296.1L66.7,295.9L67.7,300.4L74.7,300.3L75.6,301.1L77.4,301.3L85.1,299.9L84.3,300.6L84.8,301.1L90.3,299.3L87.3,299.1L86.6,298.6L84.6,298.6L83.8,297.6L81.6,296.9L82.3,296.4L82.6,295.5L84.8,293.7L82.1,294.9L80.9,294.5L81.3,293.7L80.6,294.2L80.1,295.2L76.9,296.2L75.4,296.1L75.9,295.9L74.7,295.7L72.9,296.4L71.9,295.9L76.6,290.7L82.1,287.3L78.6,289.0L71.7,290.5L64.0,294.0L60.5,295.2L57.1,293.9L55.6,294.0L55.3,295.5L51.4,295.9L49.9,294.4L50.6,292.2L49.4,288.3L49.6,284.6L51.6,282.7L49.9,280.9L52.4,274.9L54.3,273.6L54.6,273.3L56.8,272.1L60.3,272.2L63.5,273.3L61.5,269.7L65.5,269.9L65.0,269.0L65.2,268.4L64.5,267.7L69.9,267.0L73.7,265.7L74.4,265.2L73.9,264.3L77.9,262.8L81.3,262.1L82.1,265.8L85.8,264.5L87.5,264.5L90.0,265.0L88.5,263.8L90.0,261.8L92.5,260.4L95.7,260.3L97.5,260.3L98.2,260.8L98.9,261.4L99.7,260.4L99.4,258.7L101.2,258.2L105.1,256.7L105.4,258.1L105.1,259.2L105.9,260.1L105.4,260.9L106.6,262.1L106.4,264.3L109.3,261.9L110.1,262.8L109.6,263.6L112.6,265.8L114.1,266.3L114.1,265.0L113.3,263.5L113.6,261.4L113.8,262.5L114.3,261.3L115.0,258.2L116.0,258.4L116.3,257.4L117.3,257.9L121.7,258.1L124.0,259.7L125.7,260.3L128.2,261.3L131.9,261.8L132.1,258.9L132.1,256.7L134.6,255.4L132.1,251.0L134.6,249.3L136.6,245.7L137.6,246.2L142.3,247.8L142.8,248.1L142.6,248.8L143.8,249.3L145.3,248.9L146.5,247.8L153.2,245.1L154.2,245.2L157.4,243.0L157.7,246.4L156.4,249.3L156.7,250.0L157.2,249.3L159.9,245.9L162.1,243.7L164.1,242.5L165.9,242.9L166.3,244.9L165.9,246.4L166.3,247.9L164.9,251.3L163.4,254.0L166.3,249.4L168.8,247.9L170.1,247.1L171.5,247.9L171.3,248.6L171.5,248.8L170.8,249.4L169.1,250.6L170.1,252.0L175.3,252.8L176.5,254.0L176.8,255.4L175.8,256.0L176.8,257.4L179.0,259.6L183.9,264.3L184.9,268.0L184.9,269.0L184.9,270.2L186.2,270.9L191.9,273.9L191.4,275.5L190.4,276.6L191.9,277.0L193.1,278.3L194.1,278.2L194.3,276.0L198.3,275.6L201.3,271.7L202.5,270.6L208.2,267.3L209.2,265.7L207.5,265.0L211.9,264.3L214.4,265.0L218.1,261.9L219.4,261.3L220.6,262.3L221.6,263.0L220.6,263.8L220.1,265.0L219.4,268.0L222.1,265.7L224.1,265.5L224.6,268.4L225.8,269.7L226.3,271.7L227.6,270.7L227.6,268.4L228.3,271.1L230.0,271.1L229.8,270.4L229.8,268.7L231.5,268.2L231.8,268.5L231.0,266.3L237.2,265.0L239.0,268.0L239.4,270.1L240.9,271.1L240.4,272.4L242.7,276.5L242.9,278.0L243.2,275.3L242.4,272.8L242.7,271.1L243.4,271.9L243.7,271.4L242.4,270.6L240.9,269.9L239.0,265.7L239.7,264.0L241.4,263.0L241.7,261.9L242.4,260.9L244.7,260.1L251.6,259.2L251.6,260.3L250.6,263.6L252.1,267.7L260.0,268.5L268.7,265.8L269.9,265.7L282.8,264.8L284.1,264.0L279.8,263.0L279.6,263.6L279.1,263.3L278.9,262.1L276.1,260.9L274.9,259.9L271.7,255.4L270.9,250.1L269.9,246.2L268.2,245.1L269.9,243.7L270.9,237.8L271.9,237.6L272.4,235.6L271.2,234.8L271.7,228.5L273.2,226.5L274.9,226.7L271.9,226.0L270.2,228.3L269.4,228.2L268.7,226.3L268.9,222.8L268.2,221.6L267.9,219.7L268.7,217.2L270.7,215.7L269.4,215.2L268.7,214.0L267.9,210.3L268.2,207.4L271.9,208.1L270.7,207.1L267.2,206.2L265.7,206.9L263.5,202.0L264.2,201.3L262.5,199.8L261.0,197.1L262.5,196.4L261.0,194.4L259.3,195.4L256.3,193.1L256.8,192.0L256.1,191.9L254.3,192.4L253.3,190.3L253.6,185.5L253.1,184.1L252.1,181.9L251.6,180.7L249.1,177.5L249.4,175.5L251.6,172.8L252.1,168.1L250.8,165.5L249.9,163.8L244.7,162.1L245.1,158.4L247.1,157.4L249.4,158.4L252.1,158.4L253.1,159.1L253.6,160.8L254.6,160.8L256.5,161.3L266.2,163.7L267.2,163.8L267.5,164.9L268.7,164.9L270.4,163.5L272.7,164.2L274.6,163.7L277.4,160.5L281.6,158.8L291.0,160.1L292.0,161.1L293.7,165.9L292.2,168.7L292.0,170.6L290.0,171.1L289.0,171.8L289.5,176.2L291.7,180.7L297.7,188.5L297.7,191.7L297.2,193.1L297.2,194.4L298.4,193.9L300.2,194.4L301.4,195.4L302.6,194.4L302.4,192.0L304.9,190.3L322.0,193.7L336.8,195.2L341.1,194.1L345.5,195.8L351.5,196.3L357.2,198.3L365.3,200.5L379.5,196.6L382.9,194.6L385.2,191.7L398.3,186.6L410.2,183.3L412.4,180.7L402.0,184.3L391.4,182.1L388.6,181.9L385.9,180.7L384.9,179.0L383.7,177.5L384.2,175.8L390.4,160.8L394.8,157.1L396.3,156.4L406.0,151.5L416.9,145.9L425.1,142.4L459.3,134.0L462.7,132.1L474.4,122.5L478.8,117.6L481.1,111.5L485.8,108.3L493.2,111.3L493.7,110.1L492.5,110.0L491.7,108.8L493.2,107.9L490.5,107.6L489.0,105.6L485.3,103.0L484.8,99.0L486.8,92.4L489.5,92.9L485.5,89.5L487.0,85.5L487.3,76.7L487.5,72.5L487.0,66.4L486.3,60.2L488.0,54.4L489.2,51.0L487.5,45.0L487.5,43.1L489.7,41.6L492.5,41.1L495.4,37.4L510.8,30.3L514.5,29.3L537.3,24.5L538.6,24.0L548.5,23.2L552.2,21.3ZM515.0,885.9L516.0,885.7L515.5,884.2L514.0,881.5L512.5,883.7L513.5,885.7L515.0,885.9ZM1029.5,865.3L1031.0,868.0L1029.5,865.3ZM968.3,909.2L968.3,907.5L966.8,906.6L967.8,905.6L970.2,905.3L971.2,904.6L975.0,903.4L976.2,902.8L976.7,902.8L975.7,901.1L973.0,899.6L972.7,898.5L971.2,899.0L970.7,898.5L971.0,897.5L971.5,894.8L967.3,896.2L967.3,894.5L967.0,892.3L967.8,891.8L969.3,891.4L970.5,891.3L970.7,889.9L971.5,888.7L972.0,888.1L974.7,887.1L974.7,884.9L975.9,882.8L974.7,882.3L974.7,881.5L976.2,877.9L978.7,876.9L978.7,873.7L978.2,872.0L978.9,872.4L979.2,873.4L980.9,873.0L982.4,874.2L984.4,872.9L985.1,870.0L987.3,869.2L999.5,864.9L1001.7,861.9L1006.2,856.8L1009.4,856.5L1010.9,856.7L1015.8,858.7L1016.8,859.7L1017.8,862.6L1020.8,858.0L1021.0,852.9L1021.3,849.2L1019.1,846.0L1021.0,842.5L1020.5,840.6L1021.3,838.9L1022.8,836.6L1022.8,835.9L1022.3,834.2L1021.5,831.0L1023.0,828.8L1027.2,828.3L1028.7,830.2L1030.0,831.7L1029.5,833.7L1030.5,835.7L1031.5,846.7L1029.2,859.2L1029.0,861.7L1029.0,864.9L1028.7,865.4L1028.7,866.3L1029.5,866.6L1030.0,868.0L1029.5,869.3L1030.2,870.5L1031.0,872.0L1033.4,873.4L1032.9,871.4L1033.9,871.9L1034.7,875.6L1034.9,884.4L1035.2,887.7L1034.7,890.8L1035.2,894.7L1036.7,900.6L1036.7,915.4L1036.4,918.0L1035.7,919.6L1033.2,922.9L1027.2,932.6L1025.8,934.7L1025.3,945.1L1025.8,959.3L1025.0,960.2L1023.8,961.7L1024.3,962.5L1023.8,965.4L1022.5,965.9L1021.8,966.6L1021.0,967.6L1019.1,967.3L1018.3,968.3L1017.3,970.1L1020.5,969.8L1022.5,970.5L1021.5,973.0L1019.3,974.2L1018.3,975.7L1016.3,976.9L1016.6,978.2L1016.3,979.8L1017.3,980.8L1016.3,982.5L1015.6,983.6L1012.6,985.2L1013.4,986.5L1013.4,988.0L1012.6,989.2L1014.6,987.7L1015.1,988.7L1013.9,991.9L1012.4,993.4L1009.6,991.4L1006.4,990.6L1005.4,987.0L1006.4,986.5L1003.7,984.7L1003.7,982.5L1002.7,982.1L1000.2,983.1L1000.5,982.8L1000.7,982.5L999.7,982.8L999.0,982.5L996.5,981.1L993.8,981.1L992.3,979.8L990.1,978.9L989.8,978.1L988.8,977.4L987.6,977.4L988.1,976.2L987.1,975.2L986.1,975.0L984.1,974.4L984.1,972.0L982.9,970.8L983.9,967.4L985.6,966.8L989.8,964.2L991.1,962.2L992.8,960.5L986.8,959.2L983.6,958.8L983.4,955.8L978.7,957.0L977.4,956.6L976.7,955.8L975.2,955.3L975.2,954.4L978.2,953.6L978.9,951.7L978.2,950.4L979.7,949.5L983.4,947.5L982.4,946.0L980.9,945.5L983.9,944.1L983.4,943.1L982.9,942.8L983.9,941.3L984.6,939.9L983.9,938.6L983.1,937.0L981.9,936.5L978.2,938.1L974.0,938.9L971.5,939.9L972.0,936.9L969.7,933.2L974.5,932.1L974.5,929.8L976.4,927.4L978.2,926.7L980.4,925.6L980.2,923.7L977.9,920.0L976.7,918.8L974.5,919.1L972.7,916.9L969.7,916.6L970.2,915.4L969.0,914.6L967.8,914.6L969.0,914.1L970.2,912.6L968.3,911.9L969.3,910.5L968.3,909.2ZM294.7,535.7L295.0,537.2L297.4,539.4L297.2,544.4L295.5,548.7L293.2,544.6L291.7,541.7L286.3,536.2L283.8,532.5L284.1,530.4L281.8,524.7L286.3,526.2L290.3,529.8L291.7,529.9L293.7,530.8L294.0,533.1L294.7,535.0L294.7,535.7ZM290.5,514.4L289.8,513.9L279.8,509.0L275.1,509.2L271.4,505.4L275.4,503.7L277.1,504.4L277.6,505.6L275.4,505.4L275.9,507.6L279.8,506.6L281.6,507.0L280.6,507.6L288.5,509.3L291.5,511.9L291.7,513.9L290.5,514.4ZM217.6,456.8L221.6,459.0L220.9,459.7L214.7,457.8L216.4,456.6L217.6,456.8ZM227.1,431.5L230.3,433.5L231.3,435.7L231.0,439.1L229.0,436.0L225.8,432.7L222.8,432.0L220.6,426.8L225.8,426.8L227.3,428.8L227.1,431.5ZM164.1,396.9L167.1,397.2L167.6,399.7L160.2,399.9L155.4,397.9L155.2,394.7L154.0,391.6L154.9,390.4L155.9,391.1L159.9,392.8L161.9,394.5L164.1,396.9ZM31.0,282.0L31.3,282.5L31.8,282.7L28.3,285.2L27.1,284.9L27.8,284.9L27.6,283.9L25.3,284.2L28.1,281.9L31.0,282.0ZM807.7,827.8L808.9,828.3L807.4,830.5L805.4,831.3L803.0,830.0L803.7,829.1L806.2,828.8L806.7,828.5L807.7,828.5L807.7,827.8Z"/><g id="dots"></g></svg></div>
+    <div id="sitebar" hidden><span id="sitename"></span><button id="clearsite" type="button">Toute la France</button></div>
+    <p id="maphelp">Chaque rond est un lieu de stock ; sa taille suit le nombre d'articles qui répondent à la recherche. Cliquez pour ne garder qu'un lieu.</p>
+  </section>
+  <section aria-label="Résultats">
+    <p id="count" aria-live="polite"></p>
+    <p id="also"></p>
+    <ul id="list"></ul>
+    <p id="empty" hidden>Aucun article en stock ne correspond. Essayez un mot plus court ou une autre famille, ou cherchez sur les plateformes sans flux ci-dessous.</p>
+    <button id="more" type="button" hidden>Afficher plus</button>
+  </section>
+</div></main>
+
+<style>
+#src-band{background:var(--ink);color:var(--bg)}
+#src-band h2{font-size:clamp(26px,3.4vw,38px)}
+#src-band p{max-width:72ch}
+#src-band .lead{color:light-dark(#b9dbe6,#3d5a66)}
+:root[data-theme=dark] #src-band .lead{color:#3d5a66}
+#srcgrid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:32px;margin-top:22px}
+@media(max-width:900px){#srcgrid{grid-template-columns:minmax(0,1fr)}}
+#src-band h3{font-size:20px;margin-bottom:10px}
+.rows{list-style:none;margin:0;padding:0}
+.rows li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;padding:10px 0;border-bottom:1px solid color-mix(in srgb,var(--bg) 25%,transparent)}
+.rows b{font-weight:600}
+.rows .n{font-family:"Space Grotesk",sans-serif;font-size:20px;font-weight:700;text-align:right}
+.rows .d{grid-column:1/-1;font-size:14px;opacity:.8}
+.bar{height:6px;background:var(--pink);border-radius:3px;margin-top:4px}
+#src-band a{color:var(--bg)}
+</style>
+<section class="band" id="src-band"><div class="wrap">
+  <h2>Cinq catalogues lus automatiquement, les autres en lien</h2>
+  <p class="lead" id="srclead"></p>
+  <div id="srcgrid">
+    <div><h3>Flux automatiques</h3><ul class="rows" id="auto"></ul></div>
+    <div><h3>Catalogues à consulter sur leur site</h3><ul class="rows" id="manual"></ul></div>
+  </div>
+</div></section>
+
+<style>
+#how h2{font-size:clamp(24px,3vw,34px)}
+#steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;margin-top:18px}
+@media(max-width:800px){#steps{grid-template-columns:minmax(0,1fr)}}
+#steps div{background:var(--panel);border-radius:12px;padding:16px 18px}
+#steps h3{font-size:18px;margin-bottom:6px}
+#steps p{margin:0;font-size:15px}
+#limits{margin-top:20px;font-size:15px;color:var(--mute);max-width:80ch}
+#limits li{margin-bottom:4px}
+</style>
+<section class="band" id="how"><div class="wrap">
+  <h2>Comment la base reste à jour</h2>
+  <div id="steps">
+    <div><h3>Relevé</h3><p>Chaque lundi, un script lit chaque catalogue par son flux public : flux produits Shopify (Articonnex, Backacia), boutique Odoo (Minéka), catalogue Wix (Eco'Mat38), API du catalogue Dolibarr (RésoHabitat). Seuls les articles marqués disponibles sont gardés.</p></div>
+    <div><h3>Classement</h3><p>Chaque article est rangé dans une famille de lot par mots-clés (faux plafonds, sanitaires, chemins de câbles…) et rattaché à son lieu de stock, pour la carte et le tri par distance.</p></div>
+    <div><h3>Publication</h3><p>Si chaque plateforme a bien répondu, les nouvelles données remplacent les anciennes et le site se met à jour tout seul. La date du dernier relevé est affichée en haut de page ; le stock réel fait foi sur le site de la plateforme.</p></div>
+  </div>
+  <ul id="limits">
+    <li>Prix tels qu'affichés par la plateforme (TTC chez les ressourceries, parfois HT ou « à négocier » sur les places de marché) ; un prix vide signifie « sur demande ».</li>
+    <li>Articonnex mélange réemploi et neuf déclassé ou déstocké ; la mention figure sur chaque ligne quand la plateforme l'indique.</li>
+    <li>Backacia ne donne pas toujours l'adresse d'enlèvement : ces articles sont placés en Île-de-France, siège de la plateforme, et marqués « lieu approximatif ».</li>
+    <li>Articonnex : tout le catalogue est parcouru, mais seuls les articles marqués disponibles sont affichés.</li>
+    <li>Le classement par famille est automatique : un article mal rangé reste trouvable par la recherche texte.</li>
+  </ul>
+</div></section>
+
+<script>
+{
+const FAM=[["Faux plafonds",1],["Faux planchers",1],["Cloisons",1],["Moquette",1],["Parquet",1],["Chemins de câbles",1],["Luminaires et BAES",1],["Sanitaires",1],["Sols et carrelage",0],["Menuiseries",0],["Plâtrerie",0],["Isolation",0],["Bois et panneaux",0],["Quincaillerie",0],["CVC et plomberie",0],["Électricité",0],["Gros œuvre et couverture",0],["Mobilier",0],["Autres",0]];
+const GOOD=new Set(FAM.filter(f=>f[1]).map(f=>f[0]));
+const SRC={
+ articonnex:{n:"Articonnex",d:"Négoce de matériaux déclassés et de réemploi, 12 sites du Grand Ouest et du Centre.",u:"https://articonnex.com",s:q=>"https://articonnex.com/search?q="+encodeURIComponent(q)},
+ mineka:{n:"Minéka",d:"Plateforme associative de réemploi, Minéstock à Villeurbanne (métropole de Lyon).",u:"https://erp.mineka.fr/shop",s:q=>"https://erp.mineka.fr/shop?search="+encodeURIComponent(q)},
+ ecomat38:{n:"Eco'Mat38",d:"Plateforme de réemploi de 10 000 m² à Saint-Appolinard (Isère).",u:"https://www.ecomat38.com/catalogue",s:null},
+ resohabitat:{n:"RésoHabitat",d:"Ressourcerie solidaire des matériaux, Hennebont et plateforme REUSE à Lorient.",u:"https://catalogue.resohabitat.fr/",s:null},
+ backacia:{n:"Backacia",d:"Place de marché du réemploi : annonces de déconstructeurs et maîtres d'ouvrage, surtout en Île-de-France.",u:"https://backacia.com/collections/all",s:q=>"https://backacia.com/search?q="+encodeURIComponent(q)}
+};
+const MANUAL=[
+ ["Cycle Up","https://cycle-up.fr","Place de marché nationale et gamme reconditionnée ; le catalogue n'expose pas de flux public lisible."],
+ ["Cyneo","https://cyneo.fr","Gisements des adhérents (Lille, Vitry, Saint-Aignan-Grandlieu) ; espace réservé aux adhérents, nouvelle interface en cours."],
+ ["Bâti Récup'","https://www.batirecup.fr","Plateforme de 850 m² aux Halles en Commun, Rennes ; catalogue en ligne, non lisible automatiquement à ce jour."],
+ ["Mat'low","https://airtable.com/shrzkSvR4HIPcVf4q","Recyclerie de matériaux à Vannes ; catalogue tenu dans Airtable."],
+ ["La Réserve des Matériaux","https://www.la-reserve.bzh/magasin","Magasin à Brest ; pas de stock en ligne, arrivages annoncés par lettre d'information."],
+ ["La Grande Conserve","https://lagrandeconserve.fr/category/actualite/arrivage-materiaux/","Ressourcerie du bâtiment à Lodève ; arrivages publiés en actualités."],
+ ["Opalis","https://opalis.eu/fr/fournisseurs","Annuaire de 251 revendeurs français de matériaux de réemploi, sans stock en ligne."]
+];
+const CITIES=[["Rennes",48.111,-1.68],["Nantes",47.218,-1.554],["Brest",48.39,-4.486],["Lorient",47.748,-3.37],["Vannes",47.658,-2.76],["Saint-Brieuc",48.514,-2.765],["Angers",47.471,-0.552],["Le Mans",48.006,0.199],["Laval",48.073,-0.77],["Caen",49.183,-0.37],["Tours",47.394,0.685],["Orléans",47.903,1.909],["Paris",48.857,2.352],["Lille",50.63,3.06],["Lyon",45.764,4.836],["Grenoble",45.188,5.724],["Bordeaux",44.838,-0.579],["Toulouse",43.604,1.444],["Marseille",43.296,5.37],["Strasbourg",48.573,7.752]];
+const K=Math.cos(46.5*Math.PI/180),px=x=>(x+5.5)*K*100,py=y=>(51.3-y)*100;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const norm=s=>String(s).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"");
+const eur=v=>v==null?"":v.toLocaleString("fr-FR",{minimumFractionDigits:v%1?2:0,maximumFractionDigits:2})+" €";
+const km=(a,b,c,d)=>{const r=Math.PI/180,x=(d-b)*r*Math.cos((a+c)/2*r),y=(c-a)*r;return 6371*Math.hypot(x,y)};
+let D=null,S=[],site=null,shown=60,chip=null;
+
+$("fam").innerHTML='<option value="">Toutes les familles</option><optgroup label="Gisements faciles">'+FAM.filter(f=>f[1]).map(f=>`<option>${f[0]}</option>`).join("")+'</optgroup><optgroup label="Autres familles">'+FAM.filter(f=>!f[1]).map(f=>`<option>${f[0]}</option>`).join("")+"</optgroup>";
+$("src").innerHTML='<option value="">Toutes les plateformes</option>'+Object.entries(SRC).map(([k,v])=>`<option value="${k}">${v.n}</option>`).join("");
+$("near").innerHTML='<option value="">Chantier près de…</option>'+CITIES.map((c,i)=>`<option value="${i}">${c[0]}</option>`).join("");
+$("chips").insertAdjacentHTML("beforeend",FAM.filter(f=>f[1]).map(f=>`<button type="button" class="chip" aria-pressed="false" data-f="${f[0]}">${f[0]}</button>`).join(""));
+
+function filtered(){
+  const words=norm($("q").value).split(/\s+/).filter(Boolean),f=$("fam").value,s=$("src").value;
+  return D.items.filter(it=>(!f||it.f===f)&&(!s||it.s===s)&&(!site&&site!==0||it.w.includes(site))&&words.every(w=>it._n.includes(w)));
+}
+function dist(it,c){let m=Infinity;for(const w of it.w){const z=S[w];if(z.y!=null)m=Math.min(m,km(c[1],c[2],z.y,z.x))}return m}
+function render(){
+  const r=filtered(),nv=$("near").value,c=nv===""?null:CITIES[+nv];
+  if(c){for(const it of r)it._d=dist(it,c);r.sort((a,b)=>a._d-b._d)}
+  // map
+  const cnt=new Map();
+  for(const it of (site==null?r:filteredNoSite()))for(const w of it.w)cnt.set(w,(cnt.get(w)||0)+1);
+  const max=Math.max(1,...cnt.values());
+  $("dots").innerHTML=S.map((z,i)=>{if(z.y==null)return"";const n=cnt.get(i)||0;const rr=n?10+30*Math.sqrt(n/max):8;
+    return `<circle data-i="${i}" cx="${px(z.x).toFixed(0)}" cy="${py(z.y).toFixed(0)}" r="${rr.toFixed(0)}" class="${n?"":"off"}${site===i?" sel":""}"><title>${esc(z.n)} : ${n} article${n>1?"s":""}</title></circle>`}).join("")
+    +(c?`<circle class="city" cx="${px(c[2]).toFixed(0)}" cy="${py(c[1]).toFixed(0)}" r="9"/><text x="${(px(c[2])+14).toFixed(0)}" y="${(py(c[1])+7).toFixed(0)}">${esc(c[0])}</text>`:"");
+  $("sitebar").hidden=site==null; if(site!=null)$("sitename").textContent=S[site].n;
+  // count + links
+  const q=$("q").value.trim();
+  $("count").textContent=r.length.toLocaleString("fr-FR")+(r.length>1?" articles en stock":" article en stock");
+  const links=q?Object.values(SRC).filter(v=>v.s).map(v=>`<a href="${esc(v.s(q))}" target="_blank" rel="noopener">${v.n}</a>`).join("")+MANUAL.slice(0,4).map(m=>`<a href="${esc(m[1])}" target="_blank" rel="noopener">${esc(m[0])}</a>`).join(""):"";
+  $("also").innerHTML=q?"Chercher « "+esc(q)+" » directement sur&nbsp;: "+links:"";
+  // list
+  $("list").innerHTML=r.slice(0,shown).map(it=>{const ws=it.w.map(w=>S[w]);
+    const lieu=ws.length>3?ws.slice(0,3).map(z=>z.n.replace(/^Articonnex /,"")).join(", ")+` +${ws.length-3}`:ws.map(z=>z.n.replace(/^Articonnex /,"")).join(", ");
+    const ap=ws.some(z=>z.a)?" (lieu approximatif)":"";
+    return `<li><div class="t"><a href="${esc(it.u)}" target="_blank" rel="noopener">${esc(it.t)}</a></div>
+    <div class="m"><span class="tag${GOOD.has(it.f)?" g":""}">${esc(it.f)}</span>${esc(it.s==="articonnex"?"Articonnex "+lieu:lieu)}${ap}${it.e?" · "+esc(it.e):""}${it._d!=null&&c&&isFinite(it._d)?" · "+Math.round(it._d)+" km":""}</div>
+    <div class="p">${it.p?eur(it.p):"—"}<small>${it.q!=null?"stock "+it.q:(it.p?"":"prix sur demande")}</small></div></li>`}).join("");
+  if(!c)for(const it of r)delete it._d;
+  $("empty").hidden=r.length>0;
+  $("more").hidden=r.length<=shown; $("more").textContent=`Afficher plus (${(r.length-shown).toLocaleString("fr-FR")} restants)`;
+  for(const b of document.querySelectorAll(".chip"))b.setAttribute("aria-pressed",String(b.dataset.f===$("fam").value));
+}
+function filteredNoSite(){const k=site;site=null;const r=filtered();site=k;return r}
+function sources(){
+  const by={};for(const it of D.items)by[it.s]=(by[it.s]||0)+1;
+  const max=Math.max(...Object.values(by));
+  const d=new Date(D.date+"T12:00:00");
+  $("srclead").textContent=`${D.items.length.toLocaleString("fr-FR")} articles disponibles relevés le ${d.toLocaleDateString("fr-FR",{day:"numeric",month:"long",year:"numeric"})}, dans ${S.filter(z=>z.y!=null).length} lieux de stock. Les plateformes sans flux lisible restent accessibles en un clic.`;
+  $("dek").textContent=`Un seul moteur pour les stocks en ligne de ${Object.keys(SRC).length} plateformes de réemploi : ${D.items.length.toLocaleString("fr-FR")} articles disponibles au ${d.toLocaleDateString("fr-FR")}. Tapez un élément, choisissez une famille ou un chantier, et voyez où le trouver.`;
+  $("auto").innerHTML=Object.entries(SRC).sort((a,b)=>(by[b[0]]||0)-(by[a[0]]||0)).map(([k,v])=>`<li><b><a href="${esc(v.u)}" target="_blank" rel="noopener">${v.n}</a></b><span class="n">${(by[k]||0).toLocaleString("fr-FR")}</span><span class="d">${esc(v.d)}<div class="bar" style="width:${(100*(by[k]||0)/max).toFixed(0)}%"></div></span></li>`).join("");
+  $("manual").innerHTML=MANUAL.map(m=>`<li><b><a href="${esc(m[1])}" target="_blank" rel="noopener">${esc(m[0])}</a></b><span></span><span class="d">${esc(m[2])}</span></li>`).join("");
+}
+let tm;
+const go=()=>{shown=60;render()};
+$("q").addEventListener("input",()=>{clearTimeout(tm);tm=setTimeout(go,150)});
+$("search").addEventListener("submit",e=>{e.preventDefault();go()});
+for(const id of["fam","src","near"])$(id).addEventListener("change",go);
+$("chips").addEventListener("click",e=>{const b=e.target.closest(".chip");if(!b)return;$("fam").value=$("fam").value===b.dataset.f?"":b.dataset.f;go()});
+$("dots").addEventListener("click",e=>{const c=e.target.closest("circle[data-i]");if(!c)return;const i=+c.dataset.i;site=site===i?null:i;go()});
+$("clearsite").addEventListener("click",()=>{site=null;go()});
+$("more").addEventListener("click",()=>{shown+=60;render()});
+$("count").textContent="Chargement du stock…";
+fetch("data.json").then(r=>r.json()).then(j=>{D=j;S=j.sites;for(const it of D.items)it._n=norm(it.t+" "+it.f+" "+(it.e||""));sources();render()}).catch(()=>{$("count").textContent="Le stock n'a pas pu être chargé."});
+}
+</script>
+</body>
+</html>

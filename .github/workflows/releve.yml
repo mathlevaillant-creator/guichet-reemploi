@@ -1,0 +1,42 @@
+name: Relevé des stocks
+
+on:
+  schedule:
+    - cron: "17 5 * * 1"   # chaque lundi vers 6 h 17, heure de Paris (hiver)
+  workflow_dispatch:        # bouton « Run workflow » pour lancer un relevé à la main
+
+permissions:
+  contents: write
+
+jobs:
+  releve:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Relever les catalogues
+        run: python collecteur/releve.py brut
+
+      - name: Normaliser
+        run: python collecteur/normalize.py brut nouveau.json
+
+      - name: Contrôler
+        run: python collecteur/controle.py nouveau.json docs/data.json
+
+      - name: Publier si le stock a changé
+        run: |
+          mv nouveau.json docs/data.json
+          git config user.name "releve-auto"
+          git config user.email "releve-auto@users.noreply.github.com"
+          git add docs/data.json
+          if git diff --cached --quiet; then
+            echo "Aucun changement."
+          else
+            git commit -m "Relevé du $(date +%d/%m/%Y)"
+            git push
+          fi

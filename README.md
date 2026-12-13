@@ -1,0 +1,36 @@
+# Guichet unique réemploi
+
+Moteur de recherche qui rassemble les stocks en ligne des plateformes françaises de matériaux de réemploi du bâtiment : recherche texte, familles de lots, carte des lieux de stock, tri par distance d'un chantier, lien vers chaque annonce.
+
+## Contenu du dépôt
+
+| Dossier | Rôle |
+| --- | --- |
+| `docs/index.html` | La page du site (un seul fichier). |
+| `docs/data.json` | Le stock relevé. **Modifié uniquement par le relevé automatique.** |
+| `collecteur/releve.py` | Lit les catalogues des plateformes. |
+| `collecteur/normalize.py` | Les met au même format, classe par famille, rattache aux lieux de stock. |
+| `collecteur/controle.py` | Refuse un relevé amputé (plateforme à zéro, total divisé par deux). |
+| `.github/workflows/releve.yml` | Lance le relevé chaque lundi matin. |
+
+## Mise en ligne (une seule fois)
+
+1. **Settings → Pages** : Source « Deploy from a branch », branche `main`, dossier `/docs`. Le site est en ligne quelques minutes plus tard à l'adresse indiquée.
+2. **Actions** : ouvrir l'onglet et autoriser les workflows s'il le demande. Pour tester tout de suite : « Relevé des stocks » → « Run workflow ».
+3. Facultatif, un nom de domaine : **Settings → Pages → Custom domain**, puis un enregistrement CNAME chez le registrar.
+
+## Au quotidien
+
+- **Le stock** se met à jour seul chaque lundi. Si une plateforme ne répond plus ou a changé son site, le relevé échoue, rien n'est publié et GitHub envoie un e-mail : il faut alors adapter le lecteur de cette plateforme dans `collecteur/`.
+- **Améliorer la page** : modifier `docs/index.html` (directement sur GitHub, ou en le demandant à Claude). Le site se republie tout seul après chaque modification.
+- **Ajouter une plateforme** : ajouter sa lecture dans `releve.py`, son traitement dans `normalize.py` (lieu, coordonnées), son nom dans `controle.py` (`SOURCES`) et sa fiche dans la liste `SRC` de `index.html`.
+
+## Plateformes
+
+Lues automatiquement : Articonnex (Shopify), Backacia (Shopify), Minéka (Odoo), Eco'Mat38 (Wix), RésoHabitat (Dolibarr).
+En lien seulement : Cycle Up, Cyneo, Bâti Récup', Mat'low, La Réserve des Matériaux, La Grande Conserve, Opalis.
+
+## Points d'attention
+
+- Les données appartiennent aux plateformes : chaque article renvoie vers son annonce d'origine. Avant de rendre le site public, prévenir les plateformes concernées.
+- Le classement par famille se fait par mots-clés (`FAMILLES` dans `normalize.py`) : à ajuster si des articles sont mal rangés.
