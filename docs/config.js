@@ -3,6 +3,6 @@
 // d'accès de la base (supabase/schema.sql) qui protègent les données.
 // Tant que ces deux valeurs sont vides, le site fonctionne sans les annonces.
 window.GUICHET = {
-  supabaseUrl: "",
-  supabaseKey: ""
+  supabaseUrl: "https://ekaznkfywhjllwwnhxjk.supabase.co",
+  supabaseKey: "sb_publishable_rMGO6VJ0ag13MfORCF4qqw_gYhqjPmR"
 };
