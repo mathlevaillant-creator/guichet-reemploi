@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Guichet unique réemploi</title>
-<meta name="claude:search" content="Moteur de recherche et petites annonces de matériaux de réemploi du bâtiment en France. On tape un élément (faux plafond, WC, porte…), on filtre par famille, plateforme ou chantier, et on voit sur une carte de France où il est disponible, avec prix et lien vers l'annonce. Comparateur façon Kayak ou Booking, appliqué au réemploi.">
+<meta name="claude:search" content="Moteur de recherche et petites annonces de matériaux de réemploi du bâtiment pour les particuliers, artisans et associations. On tape un élément (porte, WC, parquet…), on filtre par famille ou par distance autour de chez soi, et on voit sur une carte où il est disponible, avec prix et lien vers l'annonce.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
 <style>
@@ -29,7 +29,7 @@ button,select,input{font:inherit;font-size:16px;color:var(--ink)}
 #top{padding-bottom:0}
 #top h1{font-size:clamp(32px,5vw,52px);font-weight:700;max-width:18ch}
 #dek{color:var(--mute);margin:12px 0 0;max-width:68ch}
-#search{display:grid;grid-template-columns:minmax(0,2.2fr) repeat(3,minmax(0,1fr));gap:10px;margin-top:22px}
+#search{display:grid;grid-template-columns:minmax(0,2fr) repeat(4,minmax(0,1fr));gap:10px;margin-top:22px}
 #search input,#search select{height:52px;border:2px solid var(--ink);border-radius:10px;background:var(--panel);padding:0 14px;width:100%}
 #q{font-size:18px}
 @media(max-width:860px){#search{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}#q{grid-column:1/-1}}
@@ -39,15 +39,16 @@ button,select,input{font:inherit;font-size:16px;color:var(--ink)}
 .chip[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 </style>
 <header class="band" id="top"><div class="wrap">
-  <h1>Où trouver cet élément de réemploi&nbsp;?</h1>
-  <p id="dek">Recherche dans les stocks en ligne des plateformes de réemploi.</p>
+  <h1>Des matériaux de réemploi près de chez vous</h1>
+  <p id="dek">Pour les particuliers, artisans et associations : recherche dans les stocks en ligne des ressourceries et plateformes de réemploi.</p>
   <form id="search" role="search">
     <input id="q" type="search" placeholder="Ex. faux plafond 60x60, WC suspendu, porte 83…" autocomplete="off" aria-label="Élément recherché">
     <select id="fam" aria-label="Famille"></select>
     <select id="src" aria-label="Plateforme"></select>
-    <select id="near" aria-label="Chantier près de"></select>
+    <select id="near" aria-label="Près de"></select>
+    <select id="rad" aria-label="Distance maximale"></select>
   </form>
-  <div id="chips"><span>Gisements faciles&nbsp;:</span></div>
+  <div id="chips"><span>Les plus cherchés&nbsp;:</span></div>
   <div id="act" hidden><button class="btn pri" id="bcherche" type="button">Je cherche un matériau</button><button class="btn pri" id="bpropose" type="button">Je propose un matériau</button><button class="btn" id="acct" type="button">Se connecter</button></div>
 </div></header>
 
@@ -148,18 +149,18 @@ dialog::backdrop{background:rgba(6,34,46,.55)}
 </style>
 <section class="band" id="dem" hidden aria-label="Demandes en cours"><div class="wrap">
   <h2>Ils cherchent ce matériau</h2>
-  <p class="sub">Demandes publiées par des entreprises, maîtres d'ouvrage et particuliers. Vous avez ce qu'il faut&nbsp;? Ouvrez la demande pour les contacter.</p>
+  <p class="sub">Demandes publiées par des particuliers, artisans et associations. Vous avez ce qu'il faut&nbsp;? Ouvrez la demande pour les contacter.</p>
   <ul id="demlist"></ul>
   <p id="demempty" hidden>Aucune demande en cours pour cette recherche.</p>
 </div></section>
-<footer class="band" id="foot"><div class="wrap"><a href="mentions.html">Mentions légales et confidentialité</a></div></footer>
+<footer class="band" id="foot"><div class="wrap"><p>Ce site s'adresse aux particuliers, artisans, petites entreprises et associations. Entreprise du BTP avec de gros volumes à placer ou à sourcer&nbsp;: voyez plutôt <a href="https://cyneo.fr" target="_blank" rel="noopener">Cyneo</a>.</p><a href="mentions.html">Mentions légales et confidentialité</a></div></footer>
 <dialog id="dlg" aria-labelledby="dlgtitle"><button id="dlgclose" type="button" aria-label="Fermer">×</button><div id="dlgbody"></div></dialog>
 
 <script src="config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js"></script>
 <script>
 {
-const FAM=[["Faux plafonds",1],["Faux planchers",1],["Cloisons",1],["Moquette",1],["Parquet",1],["Chemins de câbles",1],["Luminaires et BAES",1],["Sanitaires",1],["Sols et carrelage",0],["Menuiseries",0],["Plâtrerie",0],["Isolation",0],["Bois et panneaux",0],["Quincaillerie",0],["CVC et plomberie",0],["Électricité",0],["Gros œuvre et couverture",0],["Mobilier",0],["Autres",0]];
+const FAM=[["Menuiseries",1],["Sanitaires",1],["Parquet",1],["Sols et carrelage",1],["Bois et panneaux",1],["Isolation",1],["Luminaires et BAES",1],["Mobilier",1],["CVC et plomberie",0],["Électricité",0],["Quincaillerie",0],["Plâtrerie",0],["Gros œuvre et couverture",0],["Faux plafonds",0],["Faux planchers",0],["Cloisons",0],["Moquette",0],["Chemins de câbles",0],["Autres",0]];
 const GOOD=new Set(FAM.filter(f=>f[1]).map(f=>f[0]));
 const SRC={
  articonnex:{n:"Articonnex",d:"Négoce de matériaux déclassés et de réemploi, 12 sites du Grand Ouest et du Centre.",u:"https://articonnex.com",s:q=>"https://articonnex.com/search?q="+encodeURIComponent(q)},
@@ -170,7 +171,7 @@ const SRC={
 };
 const MANUAL=[
  ["Cycle Up","https://cycle-up.fr","Place de marché nationale et gamme reconditionnée ; le catalogue n'expose pas de flux public lisible."],
- ["Cyneo","https://cyneo.fr","Gisements des adhérents (Lille, Vitry, Saint-Aignan-Grandlieu) ; espace réservé aux adhérents, nouvelle interface en cours."],
+ ["Cyneo","https://cyneo.fr","Pour les entreprises du BTP et les gros gisements de chantier : réservé aux adhérents (Lille, Vitry, Saint-Aignan-Grandlieu)."],
  ["Bâti Récup'","https://www.batirecup.fr","Plateforme de 850 m² aux Halles en Commun, Rennes ; catalogue en ligne, non lisible automatiquement à ce jour."],
  ["Mat'low","https://airtable.com/shrzkSvR4HIPcVf4q","Recyclerie de matériaux à Vannes ; catalogue tenu dans Airtable."],
  ["La Réserve des Matériaux","https://www.la-reserve.bzh/magasin","Magasin à Brest ; pas de stock en ligne, arrivages annoncés par lettre d'information."],
@@ -186,9 +187,12 @@ const eur=v=>v==null?"":v.toLocaleString("fr-FR",{minimumFractionDigits:v%1?2:0,
 const km=(a,b,c,d)=>{const r=Math.PI/180,x=(d-b)*r*Math.cos((a+c)/2*r),y=(c-a)*r;return 6371*Math.hypot(x,y)};
 let D=null,S=[],site=null,shown=60,chip=null;
 
-$("fam").innerHTML='<option value="">Toutes les familles</option><optgroup label="Gisements faciles">'+FAM.filter(f=>f[1]).map(f=>`<option>${f[0]}</option>`).join("")+'</optgroup><optgroup label="Autres familles">'+FAM.filter(f=>!f[1]).map(f=>`<option>${f[0]}</option>`).join("")+"</optgroup>";
+$("fam").innerHTML='<option value="">Toutes les familles</option><optgroup label="Les plus cherchées">'+FAM.filter(f=>f[1]).map(f=>`<option>${f[0]}</option>`).join("")+'</optgroup><optgroup label="Autres familles">'+FAM.filter(f=>!f[1]).map(f=>`<option>${f[0]}</option>`).join("")+"</optgroup>";
 $("src").innerHTML='<option value="">Toutes les plateformes</option>'+Object.entries(SRC).map(([k,v])=>`<option value="${k}">${v.n}</option>`).join("");
-$("near").innerHTML='<option value="">Chantier près de…</option>'+CITIES.map((c,i)=>`<option value="${i}">${c[0]}</option>`).join("");
+$("near").innerHTML='<option value="">Près de…</option><option value="me">Autour de moi</option>'+CITIES.map((c,i)=>`<option value="${i}">${c[0]}</option>`).join("");
+$("rad").innerHTML='<option value="">Toute distance</option>'+[25,50,100,200].map(k=>`<option value="${k}">À moins de ${k} km</option>`).join("");
+let ME=null;
+function center(){const v=$("near").value;if(v==="")return null;if(v==="me")return ME;return CITIES[+v]}
 $("chips").insertAdjacentHTML("beforeend",FAM.filter(f=>f[1]).map(f=>`<button type="button" class="chip" aria-pressed="false" data-f="${f[0]}">${f[0]}</button>`).join(""));
 
 function filtered(){
@@ -197,11 +201,11 @@ function filtered(){
 }
 function dist(it,c){let m=Infinity;for(const w of it.w){const z=S[w];if(z.y!=null)m=Math.min(m,km(c[1],c[2],z.y,z.x))}return m}
 function render(){
-  const r=filtered(),nv=$("near").value,c=nv===""?null:CITIES[+nv];
-  if(c){for(const it of r)it._d=dist(it,c);r.sort((a,b)=>a._d-b._d)}
+  let r=filtered();const c=center(),rad=+$("rad").value||0;
+  if(c){for(const it of r)it._d=dist(it,c);if(rad)r=r.filter(it=>it._d<=rad);r.sort((a,b)=>a._d-b._d)}
   // map
   const cnt=new Map();
-  for(const it of (site==null?r:filteredNoSite()))for(const w of it.w)cnt.set(w,(cnt.get(w)||0)+1);
+  for(const it of (site==null?r:filteredNoSite()))if(!(c&&rad)||dist(it,c)<=rad)for(const w of it.w)cnt.set(w,(cnt.get(w)||0)+1);
   const max=Math.max(1,...cnt.values());
   $("dots").innerHTML=S.map((z,i)=>{if(z.y==null)return"";const n=cnt.get(i)||0;const rr=n?10+30*Math.sqrt(n/max):8;
     return `<circle data-i="${i}" cx="${px(z.x).toFixed(0)}" cy="${py(z.y).toFixed(0)}" r="${rr.toFixed(0)}" class="${n?"":"off"}${site===i?" sel":""}"><title>${esc(z.n)} : ${n} article${n>1?"s":""}</title></circle>`}).join("")
@@ -210,7 +214,7 @@ function render(){
   // count + links
   const q=$("q").value.trim();
   $("count").textContent=r.length.toLocaleString("fr-FR")+(r.length>1?" articles en stock":" article en stock");
-  const links=q?Object.values(SRC).filter(v=>v.s).map(v=>`<a href="${esc(v.s(q))}" target="_blank" rel="noopener">${v.n}</a>`).join("")+MANUAL.slice(0,4).map(m=>`<a href="${esc(m[1])}" target="_blank" rel="noopener">${esc(m[0])}</a>`).join(""):"";
+  const links=q?Object.values(SRC).filter(v=>v.s).map(v=>`<a href="${esc(v.s(q))}" target="_blank" rel="noopener">${v.n}</a>`).join("")+MANUAL.filter(m=>m[0]!=="Cyneo").slice(0,4).map(m=>`<a href="${esc(m[1])}" target="_blank" rel="noopener">${esc(m[0])}</a>`).join(""):"";
   $("also").innerHTML=q?"Chercher « "+esc(q)+" » directement sur&nbsp;: "+links:"";
   // list
   $("list").innerHTML=r.slice(0,shown).map(it=>{const ws=it.w.map(w=>S[w]);
@@ -218,9 +222,11 @@ function render(){
     const ap=ws.some(z=>z.a)?" (lieu approximatif)":"";
     return `<li><div class="t">${it.s==="annonce"?`<button type="button" class="lk" data-a="${esc(it.id)}">${esc(it.t)}</button>`:`<a href="${esc(it.u)}" target="_blank" rel="noopener">${esc(it.t)}</a>`}</div>
     <div class="m">${it.s==="annonce"?'<span class="tag a">Annonce</span>':""}<span class="tag${GOOD.has(it.f)?" g":""}">${esc(it.f)}</span>${esc(it.s==="articonnex"?"Articonnex "+lieu:lieu)}${ap}${it.e?" · "+esc(it.e):""}${it._d!=null&&c&&isFinite(it._d)?" · "+Math.round(it._d)+" km":""}</div>
-    <div class="p">${it.p?eur(it.p):"—"}<small>${it.q!=null?"stock "+it.q:(it.p?"":"prix sur demande")}</small></div></li>`}).join("");
-  if(!c)for(const it of r)delete it._d;
+    <div class="p">${it.p?eur(it.p):"-"}<small>${it.q!=null?"stock "+it.q:(it.p?"":"prix sur demande")}</small></div></li>`}).join("");
+  if(!c)for(const it of D.items)delete it._d;
   $("empty").hidden=r.length>0;
+  if(!r.length&&c&&rad)$("empty").textContent=`Rien en stock à moins de ${rad} km. Élargissez la distance, ou publiez une demande : « Je cherche un matériau ».`;
+  else $("empty").textContent="Aucun article en stock ne correspond. Essayez un mot plus court ou une autre famille, ou publiez une demande : « Je cherche un matériau ».";
   $("more").hidden=r.length<=shown; $("more").textContent=`Afficher plus (${(r.length-shown).toLocaleString("fr-FR")} restants)`;
   renderDemandes();
   for(const b of document.querySelectorAll(".chip"))b.setAttribute("aria-pressed",String(b.dataset.f===$("fam").value));
@@ -228,7 +234,7 @@ function render(){
 function filteredNoSite(){const k=site;site=null;const r=filtered();site=k;return r}
 function sources(){
   const d=new Date(D.date+"T12:00:00");
-  $("dek").textContent=`${D.items.length.toLocaleString("fr-FR")} articles de réemploi disponibles au ${d.toLocaleDateString("fr-FR")}, sur ${Object.keys(SRC).length} plateformes. Tapez un élément, choisissez une famille ou un chantier, et voyez où le trouver.`;
+  $("dek").textContent=`${D.items.length.toLocaleString("fr-FR")} articles de réemploi disponibles au ${d.toLocaleDateString("fr-FR")}, sur ${Object.keys(SRC).length} plateformes. Tapez un élément, choisissez une famille ou une distance autour de chez vous, et voyez où le trouver.`;
 }
 // ================= Annonces « Je cherche » / « Je propose » =================
 const CFG=window.GUICHET||{};
@@ -320,11 +326,12 @@ function formDlg(type){
   const off=type==="offre";
   const fams=FAM.map(f=>`<option>${f[0]}</option>`).join("");
   openDlg(`<h2 id="dlgtitle">${off?"Je propose un matériau":"Je cherche un matériau"}</h2>
-  <p class="sub">${off?"Un lot sur un chantier, des surplus, une dépose à venir : décrivez-le, il apparaîtra dans la recherche et sur la carte.":"Décrivez votre besoin : il sera visible des plateformes et des entreprises qui ont du stock, et on vous montre tout de suite ce qui existe déjà."} Chaque annonce est relue avant publication et reste en ligne 90 jours.</p>
+  <p class="sub">${off?"Des surplus de travaux, une dépose, des matériaux qui dorment au garage : décrivez-les, ils apparaîtront dans la recherche et sur la carte.":"Décrivez votre besoin : il sera visible des ressourceries, artisans et particuliers qui ont du stock, et on vous montre tout de suite ce qui existe déjà."} Chaque annonce est relue avant publication et reste en ligne 90 jours.</p>
+  <p class="hint">Gros gisement de chantier (plusieurs centaines de m² ou d'unités)&nbsp;? Les plateformes professionnelles comme <a href="https://cyneo.fr" target="_blank" rel="noopener">Cyneo</a> sont plus adaptées.</p>
   <form id="af" class="f">
-    <label class="w">Matériau *<input id="atit" required maxlength="120" placeholder="${off?"Ex. 300 dalles de faux plafond 60×60 Armstrong":"Ex. dalles de faux plancher 60×60"}"></label>
+    <label class="w">Matériau *<input id="atit" required maxlength="120" placeholder="${off?"Ex. 4 portes intérieures 83 cm, chêne":"Ex. lavabo sur colonne, 15 m² de parquet"}"></label>
     <label>Famille<select id="afam">${fams}</select></label>
-    <label>Quantité<input id="aqte" maxlength="80" placeholder="Ex. 250 m², 40 unités"></label>
+    <label>Quantité<input id="aqte" maxlength="80" placeholder="Ex. 15 m², 4 unités"></label>
     ${off?`<label>État<input id="aeta" maxlength="80" placeholder="Ex. déposé, bon état, à nettoyer"></label><label>Prix (€, facultatif)<input id="aprix" type="number" min="0" step="0.01" inputmode="decimal"></label>`:""}
     <label>Commune *<input id="acom" required autocomplete="off" placeholder="Tapez puis choisissez"><ul id="sug" role="listbox"></ul></label>
     <label>${off?"Disponible à partir du":"Besoin pour le"}<input id="adate" type="date"></label>
@@ -406,7 +413,7 @@ $("acct").addEventListener("click",()=>USER?mineDlg():loginDlg(""));
 function initAnnonces(){
   if(!sb)return;
   $("act").hidden=false;
-  SRC.annonce={n:"Annonces",d:"Annonces publiées sur le site par des entreprises, maîtres d'ouvrage et particuliers.",u:"#",s:null};
+  SRC.annonce={n:"Annonces",d:"Annonces publiées sur le site par des particuliers, artisans et associations.",u:"#",s:null};
   $("src").insertAdjacentHTML("beforeend",`<option value="annonce">Annonces du site</option>`);
   sb.auth.onAuthStateChange((ev,s)=>{setUser(s?.user||null);
     if(ev==="SIGNED_IN"){let n="";try{n=sessionStorage.getItem("guichet-next")||"";sessionStorage.removeItem("guichet-next")}catch(e){}
@@ -419,7 +426,12 @@ let tm;
 const go=()=>{shown=60;render()};
 $("q").addEventListener("input",()=>{clearTimeout(tm);tm=setTimeout(go,150)});
 $("search").addEventListener("submit",e=>{e.preventDefault();go()});
-for(const id of["fam","src","near"])$(id).addEventListener("change",go);
+for(const id of["fam","src","rad"])$(id).addEventListener("change",go);
+$("near").addEventListener("change",()=>{if($("near").value!=="me"||ME){go();return}
+  if(!navigator.geolocation){$("near").value="";go();return}
+  $("count").textContent="Localisation en cours…";
+  navigator.geolocation.getCurrentPosition(p=>{ME=["Vous",+p.coords.latitude.toFixed(3),+p.coords.longitude.toFixed(3)];go()},
+    ()=>{$("near").value="";go()},{maximumAge:6e5,timeout:1e4})});
 $("chips").addEventListener("click",e=>{const b=e.target.closest(".chip");if(!b)return;$("fam").value=$("fam").value===b.dataset.f?"":b.dataset.f;go()});
 $("dots").addEventListener("click",e=>{const c=e.target.closest("circle[data-i]");if(!c)return;const i=+c.dataset.i;site=site===i?null:i;go()});
 $("clearsite").addEventListener("click",()=>{site=null;go()});

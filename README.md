@@ -1,6 +1,6 @@
 # Guichet unique réemploi
 
-Moteur de recherche qui rassemble les stocks en ligne des plateformes françaises de matériaux de réemploi du bâtiment : recherche texte, familles de lots, carte des lieux de stock, tri par distance d'un chantier, lien vers chaque annonce.
+Moteur de recherche destiné aux particuliers, artisans, petites entreprises et associations, qui rassemble les stocks en ligne des ressourceries et plateformes françaises de matériaux de réemploi du bâtiment : recherche texte, familles, carte des lieux de stock, tri et filtre par distance (ville ou position de l'utilisateur), lien vers chaque annonce, petites annonces « je cherche / je propose ». Les gros gisements de chantier et les entreprises du BTP sont renvoyés vers Cyneo.
 
 ## Contenu du dépôt
 
